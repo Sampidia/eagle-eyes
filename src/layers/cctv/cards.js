@@ -545,15 +545,25 @@ export function createCards({ state: layerState, services, parts, source }) {
     let usedProxyFallback = false;
 
     const syncTime = () => {
-      if (Math.abs((mirror.currentTime || 0) - (panelVideo.currentTime || 0)) > 0.35) {
-        try { mirror.currentTime = panelVideo.currentTime || 0; } catch {}
-      }
+      try {
+        mirror.playbackRate = 1;
+        mirror.currentTime = panelVideo.currentTime || 0;
+      } catch {}
     };
     const onPlay  = () => { syncTime(); mirror.play().catch(() => {}); };
     const onPause = () => { mirror.pause(); syncTime(); };
     const onSeeked     = () => syncTime();
     const onTimeUpdate = () => {
-      if (Math.abs((mirror.currentTime || 0) - (panelVideo.currentTime || 0)) > 0.75) syncTime();
+      const drift = (panelVideo.currentTime || 0) - (mirror.currentTime || 0);
+      if (Math.abs(drift) > 3.0) {
+        syncTime();
+      } else if (drift > 0.25) {
+        mirror.playbackRate = 1.08;
+      } else if (drift < -0.25) {
+        mirror.playbackRate = 0.92;
+      } else if (mirror.playbackRate !== 1) {
+        mirror.playbackRate = 1;
+      }
       if (!panelVideo.paused && mirror.paused && runtime.archiveVideo === mirror) {
         mirror.play().catch(() => {});
       }
@@ -584,10 +594,15 @@ export function createCards({ state: layerState, services, parts, source }) {
       }
       runtime.archivePending = false;
       runtime.archiveVideo = mirror;
-      // NOTE: Do NOT assign mirror (HTMLVideoElement) directly to planeMaterial.image —
-      // Cesium crashes with RangeError: Invalid array length. The projection RAF loop
-      // drives the canvas pipeline: drawProjectionFrame draws the video onto runtime.ctx,
-      // then refreshProjectionTextures swaps the double-buffer onto planeMaterial.image.
+      // Set explicit element dimensions before binding directly to Cesium's
+      // ImageMaterialProperty (matches bindVideoTexture in projection.js) so
+      // Cesium uploads the video texture natively on GPU at 30-60fps.
+      mirror.width = mirror.videoWidth;
+      mirror.height = mirror.videoHeight;
+      if (runtime.planeMaterial) {
+        if (runtime.canvas) runtime.planeMaterial.image = runtime.canvas;
+        runtime.planeMaterial.image = mirror;
+      }
       syncTime();
       if (!panelVideo.paused) mirror.play().catch(() => {});
       layerState._viewer?.scene?.requestRender?.();

@@ -380,7 +380,8 @@ export function createProjection({
         }
         if (
           active.projection &&
-          !active.projection.video
+          !active.projection.video &&
+          !active.projection.archiveVideo
         ) {
           parts.frames.drawProjectionFrame(active);
           parts.frames.refreshProjectionTextures(active);
