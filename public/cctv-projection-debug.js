@@ -349,18 +349,24 @@
     });
 
     // 2. Projection mirror video
-    const proxyUrl = `/api/cctv/archive/${encodeURIComponent(cameraId)}?range=${rangeKey}&proxy=1`;
-    await probeProxy(proxyUrl);
-
+    const proxyPath = `/api/cctv/archive/${encodeURIComponent(cameraId)}?range=${rangeKey}&proxy=1`;
+    const workerProxyUrl = `https://gods-eye-view-api.karopidia.workers.dev${proxyPath}`;
     const mode = mirrorModeSelect.value;
-    if (mode === 'proxy-same-origin') {
+    const probeTarget = mode === 'worker-direct-cors' ? workerProxyUrl : proxyPath;
+    await probeProxy(probeTarget);
+
+    if (mode === 'worker-direct-cors') {
+      mirrorVideo.crossOrigin = 'anonymous';
+      mirrorVideo.src = workerProxyUrl;
+      log(`[MIRROR] mode=worker-direct-cors (crossOrigin=anonymous) -> ${workerProxyUrl}`);
+    } else if (mode === 'proxy-same-origin') {
       mirrorVideo.removeAttribute('crossorigin');
-      mirrorVideo.src = proxyUrl;
-      log(`[MIRROR] mode=proxy-same-origin (no crossOrigin) -> ${proxyUrl}`);
+      mirrorVideo.src = proxyPath;
+      log(`[MIRROR] mode=proxy-same-origin (no crossOrigin) -> ${proxyPath}`);
     } else if (mode === 'proxy-cors') {
       mirrorVideo.crossOrigin = 'anonymous';
-      mirrorVideo.src = proxyUrl;
-      log(`[MIRROR] mode=proxy-cors (crossOrigin=anonymous) -> ${proxyUrl}`);
+      mirrorVideo.src = proxyPath;
+      log(`[MIRROR] mode=proxy-cors (crossOrigin=anonymous) -> ${proxyPath}`);
     } else {
       mirrorVideo.crossOrigin = 'anonymous';
       mirrorVideo.src = archiveUrl;

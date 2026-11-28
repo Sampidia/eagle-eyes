@@ -232,7 +232,8 @@ export async function handleCctv(request, env = {}) {
           'Access-Control-Expose-Headers',
           'Content-Range, Content-Length, Accept-Ranges',
         );
-        responseHeaders.set('Cache-Control', 'public, max-age=3600');
+        responseHeaders.set('Cache-Control', 'no-store');
+        responseHeaders.set('Vary', 'Range');
         if (upstream.headers.has('content-length')) {
           responseHeaders.set('Content-Length', upstream.headers.get('content-length'));
         }

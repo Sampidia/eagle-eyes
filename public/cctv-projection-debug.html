@@ -180,9 +180,10 @@
     <input id="cam-id" type="text" value="austin:6" style="width:120px" />
     <label for="mirror-mode">Mirror Source:</label>
     <select id="mirror-mode">
-      <option value="proxy-same-origin" selected>Proxy (?proxy=1, no crossOrigin)</option>
-      <option value="proxy-cors">Proxy (?proxy=1, crossOrigin=anonymous)</option>
-      <option value="direct-cors">Direct URL (crossOrigin=anonymous)</option>
+      <option value="worker-direct-cors" selected>Direct Worker (?proxy=1, crossOrigin=anonymous)</option>
+      <option value="proxy-same-origin">Vercel Proxy (?proxy=1, no crossOrigin)</option>
+      <option value="proxy-cors">Vercel Proxy (?proxy=1, crossOrigin=anonymous)</option>
+      <option value="direct-cors">Direct Dropbox URL (crossOrigin=anonymous)</option>
     </select>
     <button id="btn-test-24h">Test 24H</button>
     <button id="btn-test-48h">Test 48H</button>
