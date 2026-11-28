@@ -111,6 +111,10 @@
       cesiumViewer.entities.add({
         id: 'debug-cctv-plane',
         position: pos,
+        orientation: Cesium.Transforms.headingPitchRollQuaternion(
+          pos,
+          new Cesium.HeadingPitchRoll(0, 0, 0),
+        ),
         plane: {
           plane: new Cesium.Plane(Cesium.Cartesian3.UNIT_Z, 0.0),
           dimensions: new Cesium.Cartesian2(160, 90),

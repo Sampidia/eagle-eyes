@@ -507,8 +507,17 @@ export function createCards({ state: layerState, services, parts, source }) {
     mirror.preload = 'auto';
 
     const proxyRange = String(mode || '').includes('48') ? '48h' : '24h';
-    // Proxy URL: same-origin Cloudflare Worker that streams with CORS headers
-    const proxyCorsUrl = `/api/cctv/archive/${encodeURIComponent(cameraId)}?range=${proxyRange}&proxy=1`;
+    // Direct Cloudflare Worker URL bypasses Vercel's /api/* rewrite, which truncates
+    // large MP4 range streams (causing MEDIA_ERR_SRC_NOT_SUPPORTED). Local dev uses
+    // relative /api/... (proxied by Vite to wrangler dev).
+    const isLocalhost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const workerOrigin = isLocalhost
+      ? ''
+      : (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE) ||
+        'https://gods-eye-view-api.karopidia.workers.dev';
+    const proxyCorsUrl = `${workerOrigin}/api/cctv/archive/${encodeURIComponent(cameraId)}?range=${proxyRange}&proxy=1`;
 
     // Build a cache-busted direct URL that bypasses any no-cors cache entry for
     // the panel video (browser caches keyed by URL+credentials mode).
@@ -553,9 +562,7 @@ export function createCards({ state: layerState, services, parts, source }) {
     const fallbackToProxy = () => {
       if (!usedProxyFallback) {
         usedProxyFallback = true;
-        // Same-origin /api/... proxy: remove crossOrigin so browser fetches as
-        // same-origin without failing on CORS headers, while keeping canvas untainted.
-        mirror.removeAttribute('crossorigin');
+        mirror.crossOrigin = 'anonymous';
         mirror.src = proxyCorsUrl;
         mirror.load();
         if (!panelVideo.paused) mirror.play().catch(() => {});
@@ -607,11 +614,11 @@ export function createCards({ state: layerState, services, parts, source }) {
       runtime._archiveSourceUrl = null;
     };
 
-    // Load: skip Dropbox/signed URLs directly to same-origin proxy to avoid wasting a
-    // round-trip that we know will fail CORS.
+    // Load: skip Dropbox/signed URLs directly to the Worker CORS proxy to avoid
+    // wasting a round-trip that we know will fail CORS.
     if (skipDirect) {
       usedProxyFallback = true;
-      mirror.removeAttribute('crossorigin');
+      mirror.crossOrigin = 'anonymous';
       mirror.src = proxyCorsUrl;
     } else {
       mirror.src = directCorsUrl;
