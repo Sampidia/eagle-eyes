@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCTV Projection Debug</title>
+  <link rel="stylesheet" href="/cesium/Widgets/widgets.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070c12;
+      --panel: #0d1621;
+      --border: rgba(0, 212, 255, 0.28);
+      --cyan: #6ceaff;
+      --text: #e6f2f8;
+      --muted: #8ea7b8;
+      --ok: #6effb0;
+      --err: #ff7c7c;
+      --warn: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      letter-spacing: 1px;
+      color: var(--cyan);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .toolbar label {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    input[type="text"], select {
+      background: #060a0f;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    button {
+      background: rgba(0, 212, 255, 0.14);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: rgba(0, 212, 255, 0.26); }
+    button.secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .check {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+    .badge.ok { background: rgba(110, 255, 176, 0.16); color: var(--ok); }
+    .badge.err { background: rgba(255, 124, 124, 0.16); color: var(--err); }
+    .badge.warn { background: rgba(255, 209, 102, 0.16); color: var(--warn); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .card-title {
+      font-size: 12px;
+      color: var(--cyan);
+      margin: 0 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stage-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      overflow: hidden;
+      display: block;
+    }
+    .stats {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      word-break: break-word;
+    }
+    .log-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .log {
+      background: #05090e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 8px;
+      max-height: 260px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+    .warn { color: var(--warn); }
+    .muted { color: var(--muted); }
+    .cesium-viewer-toolbar,
+    .cesium-viewer-bottom,
+    .cesium-viewer-fullscreenContainer,
+    .cesium-viewer-infoBoxContainer,
+    .cesium-viewer-selectionIndicatorContainer,
+    .cesium-viewer-geocoderContainer,
+    .cesium-credit-logoContainer,
+    .cesium-credit-textContainer { display: none !important; }
+  </style>
+  <script src="/cesium/Cesium.js"></script>
+</head>
+<body>
+  <h1>CCTV RIGHT-PANEL VS 3D PROJECTION DEBUGGER</h1>
+
+  <div class="toolbar">
+    <label for="cam-id">Camera ID:</label>
+    <input id="cam-id" type="text" value="austin:6" style="width:120px" />
+    <label for="mirror-mode">Mirror Source:</label>
+    <select id="mirror-mode">
+      <option value="proxy-same-origin" selected>Proxy (?proxy=1, no crossOrigin)</option>
+      <option value="proxy-cors">Proxy (?proxy=1, crossOrigin=anonymous)</option>
+      <option value="direct-cors">Direct URL (crossOrigin=anonymous)</option>
+    </select>
+    <button id="btn-test-24h">Test 24H</button>
+    <button id="btn-test-48h">Test 48H</button>
+    <button id="btn-stop" class="secondary">Stop / Reset</button>
+    <button id="btn-copy-log" class="secondary">Copy Log</button>
+    <button id="btn-clear-log" class="secondary">Clear Log</button>
+  </div>
+
+  <div class="checks">
+    <div class="check"><span>1. /api/cctv/sources</span><span id="chk-sources" class="badge">WAIT</span></div>
+    <div class="check"><span>2. Right Panel &lt;video&gt;</span><span id="chk-panel" class="badge">WAIT</span></div>
+    <div class="check"><span>3. Proxy HTTP + CORS</span><span id="chk-proxy" class="badge">WAIT</span></div>
+    <div class="check"><span>4. Mirror &lt;video&gt;</span><span id="chk-mirror" class="badge">WAIT</span></div>
+    <div class="check"><span>5. Canvas drawImage</span><span id="chk-canvas" class="badge">WAIT</span></div>
+    <div class="check"><span>6. Cesium 3D Plane</span><span id="chk-cesium" class="badge">WAIT</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-title"><span>1. Right Panel (&lt;video&gt; direct, no crossOrigin)</span></div>
+      <video id="panel-video" class="stage-box" controls playsinline muted preload="auto"></video>
+      <div id="panel-stats" class="stats">Idle</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>2. Projection Mirror (&lt;video&gt; offscreen source)</span></div>
+      <video id="mirror-video" class="stage-box" controls playsinline muted preload="auto"></video>
+      <div id="mirror-stats" class="stats">Idle</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>3. 2D Canvas Readback (drawProjectionFrame)</span></div>
+      <canvas id="canvas-preview" class="stage-box" width="640" height="360"></canvas>
+      <div id="canvas-stats" class="stats">Idle</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>4. Cesium 3D Plane (double-buffer ImageMaterialProperty)</span></div>
+      <div id="cesium-box" class="stage-box"></div>
+      <div id="cesium-stats" class="stats">Initializing Cesium...</div>
+    </div>
+  </div>
+
+  <div class="log-card">
+    <div class="card-title" style="margin-bottom:0">
+      <span>Diagnostic Event Log</span>
+      <span id="env-info" class="muted"></span>
+    </div>
+    <div id="log" class="log"></div>
+  </div>
+
+  <script src="/cctv-projection-debug.js"></script>
+</body>
+</html>
+
