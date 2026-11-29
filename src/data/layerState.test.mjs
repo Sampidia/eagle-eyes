@@ -202,15 +202,13 @@ function encode(state) {
 
 test('production registry is exact, canonical, and rejects incomplete contracts', async () => {
   assert.equal(validateLayerStateRegistry(), true);
-  assert.equal(REGISTERED_LAYER_IDS.length, 31);
-  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 31);
+  assert.equal(REGISTERED_LAYER_IDS.length, 28);
+  assert.equal(new Set(REGISTERED_LAYER_IDS).size, 28);
   assert.ok(REGISTERED_LAYER_IDS.includes('transit'));
   assert.deepEqual(REGISTERED_LAYER_IDS, [...REGISTERED_LAYER_IDS].sort());
   assert.deepEqual(LEGACY_LAYER_STATE_TOKENS, {
     'ais-live-vessels': 'a',
     'alpr-cameras': 'p',
-    'bhote-koshi-2026': 'h',
-    'bhote-koshi-locator': 'z',
     bikeshare: 'b',
     cctv: 'c',
     directions: 'n',
@@ -227,7 +225,6 @@ test('production registry is exact, canonical, and rejects incomplete contracts'
     'recent-imagery': '1',
     'rocket-launches': 'x',
     satellites: 's',
-    'telegeography-submarine-cables': 'u',
     traffic: 't',
     transit: 'j',
     'weather-cyclones': 'y',
@@ -518,15 +515,6 @@ test('malformed enabled-layer lists reject the entire payload', () => {
       fields,
     );
   }
-});
-
-test('Nepal event and locator have distinct enabled-only share tokens', () => {
-  const decoded = decodeLayerStateParams(new URLSearchParams('v=2&l=h.z'));
-  assert.deepEqual(decoded.enabledLayerIds, [
-    'bhote-koshi-2026',
-    'bhote-koshi-locator',
-  ]);
-  assert.ok(encode(decoded).includes('l=h.z'));
 });
 
 test('unknown and forbidden option fields are ignored while missing options use codec defaults', () => {
