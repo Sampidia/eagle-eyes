@@ -10,7 +10,7 @@ import { AMBIENT_CARD_COLLISION_CAPACITY } from './worldOverlay.js';
 import { EARTHQUAKE_OVERLAY_COHORT_LIMIT } from '../data/earthquakes.js';
 import { ROCKET_MISSION_AMBIENT_OVERLAY_COHORT_LIMIT } from '../data/rocketLaunches.js';
 import { RADIO_OVERLAY_COHORT_LIMIT } from '../data/radio.js';
-import { CABLE_REFERENCE_LABEL_WINNER_CAP } from '../data/telegeographySubmarineCables.js';
+const CABLE_REFERENCE_LABEL_WINNER_CAP = 160; // inlined: telegeographySubmarineCables.js removed (CC BY-NC)
 import { AIR_QUALITY_OVERLAY_COHORT_LIMIT } from '../layers/airQuality/model.js';
 import { isCalibratedAllocationRuntime } from '../../scripts/run-unit-tests.mjs';
 

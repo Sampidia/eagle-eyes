@@ -79,6 +79,26 @@ import {
   setMode as setDetectionMode,
 } from '../data/detection.js';
 
+// Submarine-cable constants inlined: telegeographySubmarineCables.js removed (CC BY-NC dataset).
+// Values match the 2026-08-18 calibration row in worldOverlayAllocation.test.mjs.
+const CABLE_REFERENCE_LABEL_WINNER_CAP = 160;
+const CABLE_OVERLAY_SOURCE_ID = 'telegeography-submarine-cables';
+const CABLE_OVERLAY_COLLISION_CAPACITY = 96;
+/** Minimal stub so the allocation benchmark profile still runs. */
+function createCableOverlayEntry({ id, kind, label, tip, distanceM }) {
+  return {
+    id,
+    type: 'ambient-label',
+    sourceId: CABLE_OVERLAY_SOURCE_ID,
+    label,
+    position: tip,
+    distanceM,
+    kind,
+    horizonCull: true,
+    maxDistance: 9_000_000,
+  };
+}
+
 /**
  * @module worldOverlayAllocation.worker
  * @description GC-bracketed allocation probe for the world-overlay steady
