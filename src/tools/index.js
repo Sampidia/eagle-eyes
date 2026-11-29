@@ -10,7 +10,6 @@ import {
   getAircraftTrack,
 } from './queries/aviation.js';
 import { getWeatherMap, getWind } from './queries/atmosphere.js';
-import { findSubmarineCables } from './queries/cables.js';
 import {
   getHudCaption,
   militaryAwareness,
@@ -25,7 +24,6 @@ import {
   getTerrainHeight,
   getWeather,
 } from './queries/environment.js';
-import { getBhoteKoshiFlood } from './queries/events.js';
 import { getActiveFires, getEarthquakes } from './queries/hazards.js';
 import { getRecentImagery } from './queries/imagery.js';
 import { findInfrastructure } from './queries/infrastructure.js';
@@ -110,9 +108,7 @@ export const coreTools = Object.freeze([
   getWeatherMap,
   getWind,
   getRecentImagery,
-  findSubmarineCables,
   findInfrastructure,
-  getBhoteKoshiFlood,
   getRegionalBrief,
   getCyclones,
   getFirePerimeters,

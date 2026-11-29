@@ -72,12 +72,6 @@ import {
   RADIO_OVERLAY_SOURCE_OPTIONS,
 } from '../data/radio.js';
 import {
-  CABLE_OVERLAY_COLLISION_CAPACITY,
-  CABLE_OVERLAY_SOURCE_ID,
-  CABLE_REFERENCE_LABEL_WINNER_CAP,
-  createCableOverlayEntry,
-} from '../data/telegeographySubmarineCables.js';
-import {
   destroyDetection,
   getDetectionDiagnostics,
   initDetection,
@@ -982,18 +976,10 @@ function buildAllLiveRadioWorkload(count) {
     EARTHQUAKE_OVERLAY_COHORT_LIMIT +
     3 +
     ROCKET_MISSION_AMBIENT_OVERLAY_COHORT_LIMIT;
-  // 2026-08-18: "every shared-host source" includes the migrated
-  // submarine-cable cohort, so the aggregate exercises cable labels
-  // interacting with Radio/earthquake/mission quotas and allocation.
-  const expectedCount =
-    phase5Count +
-    RADIO_OVERLAY_COHORT_LIMIT +
-    1 +
-    CABLE_REFERENCE_LABEL_WINNER_CAP;
+  const expectedCount = phase5Count + RADIO_OVERLAY_COHORT_LIMIT + 1;
   if (count !== expectedCount)
     throw new Error(`all-live-radio requires ${expectedCount} entries`);
   const workload = buildPhase5RocketMissionWorkload(phase5Count);
-  appendSubmarineCableWorkload(workload, CABLE_REFERENCE_LABEL_WINNER_CAP);
   const entries = [];
   for (let index = 0; index < RADIO_OVERLAY_COHORT_LIMIT; index += 1) {
     const position = new Cesium.Cartesian3(
@@ -1276,11 +1262,7 @@ function main() {
                                   ? buildAllLiveRadioWorkload(ENTRY_COUNT)
                                   : PROFILE === 'air-quality'
                                     ? buildAirQualityWorkload(ENTRY_COUNT)
-                                    : PROFILE === 'submarine-cables'
-                                      ? buildSubmarineCablesWorkload(
-                                          ENTRY_COUNT,
-                                        )
-                                      : buildWorkload(ENTRY_COUNT);
+                                    : buildWorkload(ENTRY_COUNT);
   const { entries, positions, drifts } = workload;
   const solveIntervalMs = Number(process.env.GEV_ALLOC_SOLVE_MS) || 125;
   const detectionActive = !!workload.detectionLayer;

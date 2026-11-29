@@ -354,7 +354,7 @@
 
     // 2. Projection mirror video
     const proxyPath = `/api/cctv/archive/${encodeURIComponent(cameraId)}?range=${rangeKey}&proxy=1`;
-    const workerProxyUrl = `https://gods-eye-view-api.karopidia.workers.dev${proxyPath}`;
+    const workerProxyUrl = `https://eagle-eyes-api.karopidia.workers.dev${proxyPath}`;
     const mode = mirrorModeSelect.value;
     const probeTarget = mode === 'worker-direct-cors' ? workerProxyUrl : proxyPath;
     await probeProxy(probeTarget);

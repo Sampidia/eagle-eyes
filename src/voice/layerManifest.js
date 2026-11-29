@@ -387,12 +387,6 @@ const layers = [
     },
   },
   {
-    id: 'telegeography-submarine-cables',
-    aliases: ['submarine cables', 'undersea cables', 'cables', 'telegeography'],
-    context: false,
-    noQuery: 'cable records are not loaded for queries',
-  },
-  {
     // Global Context owns this layer; voice reaches it through
     // set_context_mode, never a bare toggle.
     id: 'military-awareness',
@@ -407,10 +401,7 @@ const layers = [
  * Catalog layers deliberately outside voice, with the reason. The Bhote Koshi
  * pair belong to a scripted scene and are driven by `control_scene`.
  */
-export const VOICE_OFF_LAYERS = Object.freeze({
-  'bhote-koshi-2026': 'scene-driven event layer (control_scene)',
-  'bhote-koshi-locator': 'scene-driven event layer (control_scene)',
-});
+export const VOICE_OFF_LAYERS = Object.freeze({});
 
 const TYPE_NAMES = Object.freeze({
   n: 'number',

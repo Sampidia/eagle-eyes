@@ -22,7 +22,7 @@ async function fetchTle(group) {
   const res = await fetch(celestrakTleUrl(group), {
     signal: AbortSignal.timeout(20_000),
     headers: {
-      'User-Agent': 'eagle-eyes-celestrak-proxy/1.0 (+https://github.com/bilawalsidhu/gods-eye-view)',
+      'User-Agent': 'eagle-eyes-celestrak-proxy/1.0 (admin@afigo.sampidia.com; +https://github.com/Sampidia/eagle-eyes)',
     },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

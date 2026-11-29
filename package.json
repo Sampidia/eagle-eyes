@@ -1,18 +1,18 @@
 {
-  "name": "gods-eye-view",
+  "name": "eagle-eyes",
   "private": true,
   "version": "0.2.1",
-  "description": "A real-time intelligence console for planet Earth — photorealistic 3D globe, live aircraft/ships/satellites/earthquakes/CCTV, and hands-free voice control. Runs in a browser.",
+  "description": "Eagle Eyes — A real-time intelligence console for planet Earth — photorealistic 3D globe, live aircraft/ships/satellites/earthquakes/CCTV, and hands-free voice control. Runs in a browser.",
   "type": "module",
   "license": "MIT",
-  "author": "Bilawal Sidhu",
-  "homepage": "https://github.com/bilawalsidhu/gods-eye-view#readme",
+  "author": "AFIGO BRIGHTPATH TECHNOLOGY LTD <admin@afigo.sampidia.com>",
+  "homepage": "https://github.com/Sampidia/eagle-eyes#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/bilawalsidhu/gods-eye-view.git"
+    "url": "https://github.com/Sampidia/eagle-eyes.git"
   },
   "bugs": {
-    "url": "https://github.com/bilawalsidhu/gods-eye-view/issues"
+    "url": "https://github.com/Sampidia/eagle-eyes/issues"
   },
   "engines": {
     "node": ">=24.14.0 <25 || >=26 <27"
@@ -184,8 +184,6 @@
     "./layers/air-quality": "./src/layers/airQuality/index.js",
     "./layers/alpr": "./src/layers/alpr/index.js",
     "./layers/radio": "./src/layers/radio/index.js",
-    "./layers/submarine-cables": "./src/layers/submarineCables/index.js",
-    "./sources/bundled-cables": "./src/layers/submarineCables/bundledSource.js",
     "./geography/natural-earth": "./src/data/naturalEarthRegions.js",
     "./geography/neighborhoods": "./src/data/neighborhoodPolygons.js",
     "./maps/controller": "./src/maps/controller.js",
@@ -253,7 +251,6 @@
     "./layers/satellites/source": "./src/layers/satellites/source.js",
     "./layers/traffic/source": "./src/layers/traffic/source.js",
     "./sources/reference": "./src/sources/reference.js",
-    "./layers/submarine-cables/source": "./src/layers/submarineCables/bundledSource.js",
     "./sources/http-body": "./src/sources/httpBody.js",
     "./sources/overpass": "./src/sources/overpass.js",
     "./search/nominatim": "./src/search/nominatim.js",

@@ -1,4 +1,4 @@
-name = "gods-eye-view-api"
+name = "eagle-eyes-api"
 main = "src/index.js"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]

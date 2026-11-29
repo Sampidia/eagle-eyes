@@ -36,7 +36,7 @@ test('route resolution admits only the catalog and registered feed ids', () => {
 
 test('upstream headers identify the proxy and carry feed-specific identification', () => {
   const plain = transitUpstreamHeaders(getTransitFeed('mbta'));
-  assert.match(plain['User-Agent'], /gods-eye-view-transit-proxy/);
+  assert.match(plain['User-Agent'], /eagle-eyes-transit-proxy/);
   assert.match(plain.Accept, /x-protobuf/);
   const entur = transitUpstreamHeaders(getTransitFeed('entur-norway'));
   assert.equal(entur['ET-Client-Name'], 'gods-eye-view-transit');
@@ -299,7 +299,7 @@ test('conditional-request validators and gzip ride along with feed identificatio
     conditional['If-Modified-Since'],
     'Wed, 10 Sep 2026 12:00:00 GMT',
   );
-  assert.match(conditional['User-Agent'], /gods-eye-view/);
+  assert.match(conditional['User-Agent'], /eagle-eyes/);
 });
 
 test('retained routes validate the entire identifier and only MBTA is opted in', () => {

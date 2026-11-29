@@ -1,6 +1,7 @@
 MIT License
 
-Copyright (c) 2026 Bilawal Sidhu
+Copyright (c) 2026 AFIGO BRIGHTPATH TECHNOLOGY LTD <admin@afigo.sampidia.com>
+Copyright (c) 2026 Bilawal Sidhu (original God's Eye View project)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -30,22 +31,10 @@ third-party providers at runtime, are owned by their respective sources and
 are NOT licensed under MIT. They are included/visualized for convenience and
 remain subject to their own licenses and terms. Notably:
 
-  - TeleGeography Submarine Cable Map (src/data/local_data/
-    telegeography_submarine_cables/): CC BY-NC-SA 3.0 — NonCommercial +
-    ShareAlike. NOT for commercial use. If you use this project commercially,
-    remove these files or obtain a commercial license from TeleGeography.
   - Datacenters and Dams (OpenStreetMap / Open Infrastructure Map extracts):
     Open Database License (ODbL) 1.0 — attribution + share-alike on the data.
   - NASA FIRMS active-fire snapshot: CC0 / U.S. public domain (citation
     requested).
-  - Bhote Koshi event imagery and derived river centerline
-    (public/events/bhote-koshi-2026/ and the coordinate dataset in
-    src/data/bhoteKoshiFloodPath.js): Vantor / GeoPera, CC BY-NC 4.0.
-    NOT for commercial use without separate permission. Source-linked witness
-    posts retain their owners' terms; no witness clips are bundled. See the
-    folder README for attribution and modification notices. The derived
-    coordinates remain third-party data even though they are embedded in a
-    JavaScript source file; the MIT grant does not cover that dataset.
 
 Live sources (Google Maps, OpenSky, adsb.lol, AISStream, CelesTrak, USGS,
 OSM Overpass, City of Austin, GBFS) are fetched at runtime under each

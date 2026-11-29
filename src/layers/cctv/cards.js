@@ -516,7 +516,7 @@ export function createCards({ state: layerState, services, parts, source }) {
     const workerOrigin = isLocalhost
       ? ''
       : (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE) ||
-        'https://gods-eye-view-api.karopidia.workers.dev';
+        'https://eagle-eyes-api.karopidia.workers.dev';
     const proxyCorsUrl = `${workerOrigin}/api/cctv/archive/${encodeURIComponent(cameraId)}?range=${proxyRange}&proxy=1`;
 
     // Build a cache-busted direct URL that bypasses any no-cors cache entry for

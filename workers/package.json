@@ -1,9 +1,9 @@
 {
-  "name": "gods-eye-view-workers",
+  "name": "eagle-eyes-workers",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Workers API layer for gods-eye-view",
+  "description": "Cloudflare Workers API layer for Eagle Eyes",
   "scripts": {
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy",
