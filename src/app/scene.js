@@ -43,10 +43,14 @@ export async function createApplicationScene({
     });
   }
   loaderStatus.textContent = 'Configuring viewer...';
-  // Provider attribution stays visible, including clean-view and recording.
+  // Mount Cesium's live credit container inside the Credits dialog slot so
+  // API-driven attributions (Cesium ion, Google Maps, Mapillary, OSM, etc.)
+  // stay live without cluttering the main globe viewport.
   const creditContainer = document.createElement('div');
   creditContainer.id = 'cesium-credits';
-  document.body.appendChild(creditContainer);
+  const creditsMount =
+    document.getElementById('legal-credits-slot') || document.body;
+  creditsMount.appendChild(creditContainer);
   defer(() => creditContainer.remove());
   const viewer = createApplicationViewer({
     container: 'cesiumContainer',

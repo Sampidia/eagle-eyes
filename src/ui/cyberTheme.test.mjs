@@ -394,26 +394,14 @@ test('Cyber dock pins escape the tray mask and its decoration overrides the lega
   assert.match(decoration, /pointer-events:\s*none;/);
 });
 
-test('Cyber lower-left telemetry tracks the credit anchor with clearance for its logo row', () => {
+test('Cyber lower-left telemetry retains its bottom viewport anchor', () => {
   const telemetry = cssRuleBody(
     cyberStyles,
     /#intel-hud\[data-variant='cyber'\] \.hud-bottom-left/,
   );
   const offset = telemetry.match(/bottom:\s*calc\(2vh \+ ([\d.]+)rem\);/);
-  assert.ok(offset, 'telemetry must retain the attribution viewport anchor');
-  const credits = read('./styles/command-dock-trays.css');
-  const creditOffsets = [
-    ...credits.matchAll(
-      /#cesium-credits\s*\{[^}]*bottom:\s*calc\(2vh \+ ([\d.]+)rem\);/g,
-    ),
-  ];
-  assert.ok(creditOffsets.length > 0);
-  for (const credit of creditOffsets) {
-    assert.ok(
-      Number(offset[1]) - Number(credit[1]) >= 2.75,
-      'reserve the 28px logo row, baseline descent and 12px clearance at the 16px root size',
-    );
-  }
+  assert.ok(offset, 'telemetry must retain the viewport anchor');
+  assert.ok(Number(offset[1]) >= 5, 'telemetry clears the bottom-left footer');
   assert.doesNotMatch(cyberStyles, /\.hud-bottom-left\s*\{\s*bottom:\s*60px;/);
 });
 

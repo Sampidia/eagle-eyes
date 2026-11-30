@@ -22,6 +22,7 @@ import { LocationNavigation } from './locationNavigation.js';
 import { bindClearLayersControl } from './layers.js';
 import { bindCameraOrientationControls } from './cameraOrientationControls.js';
 import { createMapSourceControls } from './mapSource.js';
+import { bindLegalDialogs } from './legalDialogs.js';
 import { STYLES } from './effects.js';
 import { isHudLayout } from '../hudLayouts.js';
 import {
@@ -1530,6 +1531,7 @@ export class StyleManager extends ShellFacade {
       this._setCockpitDisclosure?.('display', !open);
     });
     this._initCockpitDisplayPortal();
+    bindLegalDialogs({ lifetime: this._lifetime });
   }
 
   /** A portable panel was resized or docked: refit any viewport inside it. */

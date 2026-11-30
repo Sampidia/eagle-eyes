@@ -288,37 +288,350 @@ body.cockpit-mode #cockpit-cloud-effects.active {
   display: none !important;
 }
 
-/* Data-source attribution (Google Maps / 3D Tiles, etc.).
-   Required by the Google Maps Platform Terms of Service — keep it visible.
-   Styled to be unobtrusive but legible against the dark UI. */
+/* Data-source attribution (Google Maps / Cesium ion / Mapillary / OSM, etc.).
+   Mounted inside the Credits dialog (#legal-credits-slot) so live API
+   attributions render cleanly on demand without cluttering the globe HUD. */
 #cesium-credits {
-  position: fixed;
-  /* Bottom-LEFT corner, mirrored from the GEV mic pill (right:36/bottom:36) so the two bottom
-     corners are symmetric; sits below the coordinate HUD (.hud-bottom-left, bottom:180). Was
-     dead-center at the bottom, tucked under the LOCATIONS/STYLE panels. Must stay visible (Google
-     /Cesium attribution ToS). */
-  bottom: 36px;
-  left: 36px;
-  z-index: 90;
-  max-width: 90vw;
-  /* Keep the Google logo + "Data attribution" link on ONE line — they were wrapping to a second
-     row (looked like it was falling over). nowrap + a roomy max-width holds them inline. */
-  white-space: nowrap;
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  max-width: 100%;
+  white-space: normal;
   pointer-events: auto;
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: rgba(232, 234, 237, 0.55);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(232, 234, 237, 0.78);
 }
 #cesium-credits .cesium-credit-logoContainer,
 #cesium-credits .cesium-credit-textContainer,
 #cesium-credits .cesium-credit-expand-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   vertical-align: middle;
 }
 #cesium-credits a,
 #cesium-credits .cesium-credit-expand-link {
-  color: rgba(232, 234, 237, 0.7);
+  color: #7ee8fa;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+#cesium-credits a:hover,
+#cesium-credits .cesium-credit-expand-link:hover {
+  color: #b7f4ff;
+}
+
+/* Bottom-left footer: About · Terms & Conditions · Privacy · Credits */
+#app-footer {
+  position: fixed;
+  bottom: 18px;
+  left: 24px;
+  z-index: 95;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(232, 234, 237, 0.58);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  transition: opacity var(--transition-fast);
+}
+
+.app-footer-link {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 2px 3px;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: rgba(232, 234, 237, 0.68);
+  cursor: pointer;
+  border-radius: 3px;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.app-footer-link:hover,
+.app-footer-link:focus-visible {
+  color: #55dff5;
+  background: rgba(54, 220, 255, 0.08);
+  outline: none;
+}
+
+.app-footer-link[aria-expanded='true'] {
+  color: #55dff5;
+}
+
+.app-footer-sep {
+  color: rgba(232, 234, 237, 0.32);
+  user-select: none;
+}
+
+body.ui-clean-view #app-footer,
+body.recording-mode #app-footer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  #app-footer {
+    bottom: calc(2vh + 4.8rem);
+    left: 12px;
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* Legal & Credits Modal Dialog */
+#legal-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 188;
+  background: rgba(3, 8, 14, 0.68);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+#legal-dialog-backdrop[hidden] {
+  display: none;
+}
+
+#legal-dialog-backdrop.visible {
+  opacity: 1;
+}
+
+#legal-dialog {
+  position: fixed;
+  z-index: 190;
+  top: 50%;
+  left: 50%;
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: min(82dvh, 42rem);
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem 1.25rem;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    linear-gradient(145deg, rgba(10, 27, 37, 0.97), rgba(7, 13, 22, 0.96)),
+    rgba(7, 17, 25, 0.96);
+  border: 1px solid rgba(54, 220, 255, 0.42);
+  border-radius: 0.65rem;
+  box-shadow:
+    0 1.4rem 4.5rem rgba(0, 0, 0, 0.72),
+    0 0 2.5rem rgba(0, 212, 255, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+  backdrop-filter: blur(28px) saturate(1.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 0.8rem)) scale(0.985);
+  transition:
+    opacity 220ms ease,
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+#legal-dialog[hidden] {
+  display: none;
+}
+
+#legal-dialog.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: auto;
+}
+
+.legal-dialog-scanline {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(54, 220, 255, 0.65),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.legal-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.legal-dialog-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.11rem;
+  color: rgba(126, 232, 250, 0.82);
+}
+
+.legal-dialog-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  color: rgba(232, 234, 237, 0.72);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(54, 220, 255, 0.22);
+  border-radius: 0.35rem;
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.legal-dialog-close:hover,
+.legal-dialog-close:focus-visible {
+  color: #ffffff;
+  border-color: rgba(54, 220, 255, 0.65);
+  background: rgba(54, 220, 255, 0.14);
+  outline: none;
+}
+
+.legal-dialog-close .material-symbols-outlined {
+  font-size: 1rem;
+}
+
+.legal-dialog-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.8rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(54, 220, 255, 0.16);
+}
+
+.legal-dialog-tab {
+  appearance: none;
+  padding: 0.32rem 0.62rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.04rem;
+  color: rgba(225, 244, 248, 0.72);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(54, 220, 255, 0.18);
+  border-radius: 0.35rem;
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.legal-dialog-tab:hover,
+.legal-dialog-tab:focus-visible {
+  color: #ffffff;
+  border-color: rgba(54, 220, 255, 0.5);
+  outline: none;
+}
+
+.legal-dialog-tab.active {
+  color: #06131c;
+  font-weight: 600;
+  background: #55dff5;
+  border-color: #55dff5;
+}
+
+#legal-dialog-title {
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #f1f8fb;
+}
+
+.legal-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+  font-size: 0.82rem;
+  line-height: 1.58;
+  color: rgba(225, 238, 245, 0.86);
+  overscroll-behavior: contain;
+}
+
+.legal-dialog-panel[hidden] {
+  display: none;
+}
+
+.legal-dialog-panel h3 {
+  margin: 0.95rem 0 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7ee8fa;
+}
+
+.legal-dialog-panel h3:first-child {
+  margin-top: 0;
+}
+
+.legal-dialog-panel p {
+  margin: 0 0 0.65rem;
+}
+
+.legal-dialog-panel a {
+  color: #7ee8fa;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-dialog-panel a:hover {
+  color: #b7f4ff;
+}
+
+.legal-credits-intro {
+  color: rgba(225, 238, 245, 0.75);
+}
+
+.legal-credits-slot {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem 0.85rem;
+  background: rgba(4, 12, 18, 0.72);
+  border: 1px solid rgba(54, 220, 255, 0.24);
+  border-radius: 0.45rem;
+  min-height: 2.5rem;
+}
+
+.legal-credits-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.15rem;
+}
+
+.legal-credits-list li {
+  margin-bottom: 0.4rem;
+}
+
+.legal-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(54, 220, 255, 0.16);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: rgba(225, 238, 245, 0.55);
 }
 
 /* Cesium's stock attribution lightbox grows with every registered data source.

@@ -59,3 +59,127 @@
   <div id="safe-frame-overlay">
     <div id="safe-frame-box"></div>
   </div>
+
+  <!-- Bottom-left legal & credits footer -->
+  <nav id="app-footer" aria-label="About, legal notices, and data credits">
+    <button type="button" class="app-footer-link" data-legal-open="about">About</button>
+    <span class="app-footer-sep" aria-hidden="true">·</span>
+    <button type="button" class="app-footer-link" data-legal-open="terms">Terms &amp; Conditions</button>
+    <span class="app-footer-sep" aria-hidden="true">·</span>
+    <button type="button" class="app-footer-link" data-legal-open="privacy">Privacy</button>
+    <span class="app-footer-sep" aria-hidden="true">·</span>
+    <button type="button" class="app-footer-link" data-legal-open="credits">Credits</button>
+  </nav>
+
+  <!-- Legal & Credits modal dialog -->
+  <div id="legal-dialog-backdrop" hidden></div>
+  <aside
+    id="legal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="legal-dialog-title"
+    hidden
+  >
+    <div class="legal-dialog-scanline" aria-hidden="true"></div>
+    <header class="legal-dialog-header">
+      <span class="legal-dialog-kicker" id="legal-dialog-kicker">EAGLE EYES · INFORMATION</span>
+      <button type="button" class="legal-dialog-close" data-legal-close aria-label="Close dialog">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <div class="legal-dialog-tabs" role="tablist" aria-label="Information sections">
+      <button type="button" role="tab" class="legal-dialog-tab" data-legal-tab="about" aria-selected="false">About</button>
+      <button type="button" role="tab" class="legal-dialog-tab" data-legal-tab="terms" aria-selected="false">Terms &amp; Conditions</button>
+      <button type="button" role="tab" class="legal-dialog-tab" data-legal-tab="privacy" aria-selected="false">Privacy</button>
+      <button type="button" role="tab" class="legal-dialog-tab" data-legal-tab="credits" aria-selected="false">Credits</button>
+    </div>
+    <h2 id="legal-dialog-title">About Eagle Eyes</h2>
+    <div class="legal-dialog-body">
+      <section class="legal-dialog-panel" data-legal-panel="about" role="tabpanel" hidden>
+        <p>
+          <strong>Eagle Eyes</strong> is a real-time 3D geospatial intelligence and situational-awareness console for planet Earth. It brings together a photorealistic 3D globe with live and near-real-time public feeds—including aircraft transponders, maritime vessels, orbital satellites, seismic activity, weather radar and wind fields, simulated street traffic, public traffic cameras, street-level imagery, and hands-free voice control.
+        </p>
+        <h3>Maintainer &amp; Heritage</h3>
+        <p>
+          Maintained by <strong>AFIGO BRIGHTPATH TECHNOLOGY LTD</strong> (<a href="mailto:admin@afigo.sampidia.com">admin@afigo.sampidia.com</a>).
+        </p>
+        <p>
+          Inspired by and based on <a href="https://github.com/bilawalsidhu/gods-eye-view" target="_blank" rel="noopener">gods-eye-view</a> by Bilawal Sidhu (MIT License).
+        </p>
+        <h3>Data Fidelity Notice</h3>
+        <p>
+          Most feeds are live or regularly refreshed. Street traffic is simulated along OpenStreetMap road geometry using aggregate location data, and CCTV camera poses or launch trajectories are coarse estimates.
+        </p>
+      </section>
+
+      <section class="legal-dialog-panel" data-legal-panel="terms" role="tabpanel" hidden>
+        <h3>1. Acceptance of Terms</h3>
+        <p>
+          By accessing or using Eagle Eyes, you agree to be bound by these Terms &amp; Conditions. If you do not agree, please discontinue use of the application.
+        </p>
+        <h3>2. Informational Use Only</h3>
+        <p>
+          Eagle Eyes is provided strictly for visualization, research, education, and exploratory situational awareness. It is <strong>not</strong> certified for aviation or maritime navigation, air-traffic control, emergency response, or any life-safety-critical decision-making.
+        </p>
+        <h3>3. Data Accuracy &amp; Availability</h3>
+        <p>
+          Live layers rely on third-party public APIs and community-maintained datasets. <strong>AFIGO BRIGHTPATH TECHNOLOGY LTD</strong> makes no representations or warranties regarding the accuracy, completeness, timeliness, or uninterrupted availability of any feed.
+        </p>
+        <h3>4. Third-Party Services &amp; API Keys</h3>
+        <p>
+          Optional services—such as Google Maps Platform 3D Tiles, Cesium ion, Mapillary, and voice backends—are subject to their own terms of service. When you supply personal API keys, you are responsible for complying with those providers' usage policies and quotas.
+        </p>
+        <h3>5. Limitation of Liability</h3>
+        <p>
+          The platform is provided “AS IS” without warranty of any kind. To the maximum extent permitted by applicable law, <strong>AFIGO BRIGHTPATH TECHNOLOGY LTD</strong> and contributors shall not be liable for any direct, indirect, incidental, or consequential damages arising out of your use of Eagle Eyes.
+        </p>
+        <h3>6. Contact</h3>
+        <p>
+          For questions regarding these terms, contact <a href="mailto:admin@afigo.sampidia.com">admin@afigo.sampidia.com</a>.
+        </p>
+      </section>
+
+      <section class="legal-dialog-panel" data-legal-panel="privacy" role="tabpanel" hidden>
+        <h3>1. Local-First Storage</h3>
+        <p>
+          Eagle Eyes runs primarily in your browser. Interface preferences—such as visual presets, panel layout, and active layers—are stored locally in browser storage or encoded in shareable URLs. We do not sell personal data or run third-party ad trackers.
+        </p>
+        <h3>2. Search &amp; Location Queries</h3>
+        <p>
+          Bundled city and landmark lookups run offline with no network request. Searching for other places sends your query to configured geocoding providers (such as Google Places, Photon, or Nominatim) solely to resolve coordinates.
+        </p>
+        <h3>3. Optional API Keys &amp; Voice Features</h3>
+        <p>
+          When you configure personal API keys or enable voice/AI features, requests are sent to the corresponding provider (e.g., Google Maps, Cesium ion, OpenAI Realtime) under that provider's privacy policy.
+        </p>
+        <h3>4. Third-Party Tiles &amp; Public Telemetry</h3>
+        <p>
+          Rendering globe imagery, vector tiles, street-level photos, and live feeds requires your browser or server proxy to fetch assets from third-party hosts (including Cesium ion, Google, OpenFreeMap, Mapillary, and public telemetry APIs), which may receive standard HTTP request metadata such as your IP address and user-agent.
+        </p>
+        <h3>5. Contact</h3>
+        <p>
+          For privacy questions or requests, reach out to <strong>AFIGO BRIGHTPATH TECHNOLOGY LTD</strong> at <a href="mailto:admin@afigo.sampidia.com">admin@afigo.sampidia.com</a>.
+        </p>
+      </section>
+
+      <section class="legal-dialog-panel" data-legal-panel="credits" role="tabpanel" hidden>
+        <p class="legal-credits-intro">
+          Live map, 3D tile, street-level, and data-layer attributions generated by the active globe engine and enabled providers:
+        </p>
+        <div id="legal-credits-slot" class="legal-credits-slot" aria-label="Active map and data attributions"></div>
+        <h3>Core Geospatial &amp; Telemetry Providers</h3>
+        <ul class="legal-credits-list">
+          <li><strong>3D Globe &amp; Terrain:</strong> <a href="https://cesium.com/platform/cesium-ion/" target="_blank" rel="noopener">Cesium ion</a> &amp; CesiumJS</li>
+          <li><strong>Photorealistic 3D Tiles:</strong> <a href="https://maps.google.com/" target="_blank" rel="noopener">Google Maps</a></li>
+          <li><strong>Street-Level Imagery:</strong> <a href="https://www.mapillary.com/" target="_blank" rel="noopener">Mapillary</a> contributors (CC BY-SA 4.0), KartaView, and Panoramax</li>
+          <li><strong>Map &amp; Road Data:</strong> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL)</li>
+          <li><strong>Vector Tiles:</strong> <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a></li>
+          <li><strong>Live &amp; Reference Feeds:</strong> ADS-B / adsb.lol, CelesTrak, USGS, NASA FIRMS, NOAA / GFS / ECMWF, TeleGeography, and municipal open-data camera feeds.</li>
+        </ul>
+      </section>
+    </div>
+    <footer class="legal-dialog-footer">
+      <span class="legal-dialog-org">AFIGO BRIGHTPATH TECHNOLOGY LTD</span>
+      <span class="legal-dialog-hint">ESC to close</span>
+    </footer>
+  </aside>
