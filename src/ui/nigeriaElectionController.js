@@ -100,6 +100,7 @@ export class NigeriaElectionController {
     this._active = true;
     this._bindEvents();
     this._populateStateDropdown();
+    this._cctvLayer?.setParams?.({ autoHop: false });
     await this.loadPollingUnits(this._stateFilter);
     this.focusActivePollingUnit();
   }

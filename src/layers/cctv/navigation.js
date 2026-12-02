@@ -58,7 +58,10 @@ export function createNavigation({
       return CCTV_FOCUS_RESULT.TRACKING_HOLDS_VIEW;
     }
     const { camera } = record;
-    const range = Math.max(280, camera.rangeM * 1.18);
+    const isPollingUnit = camera.sourceKind === 'polling-unit';
+    const range = isPollingUnit
+      ? Math.max(320, camera.rangeM * 1.65)
+      : Math.max(280, camera.rangeM * 1.18);
     viewer.camera.flyToBoundingSphere(
       new Cesium.BoundingSphere(
         record.position,

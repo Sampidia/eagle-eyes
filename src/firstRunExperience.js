@@ -468,6 +468,7 @@ export function initFirstRunExperience({
     try {
       outcome = await runFirstRunChoice(choice, {
         setContextMode: async (mode) => {
+          await styleManager.setNigeriaElectionMode?.(false);
           const result = await styleManager.setContextMode(mode);
           if (result?.ok) {
             // setContextMode is also a voice/internal facade and deliberately

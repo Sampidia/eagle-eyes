@@ -70,6 +70,11 @@
   margin-bottom: 0;
 }
 
+.cctv-controls[hidden],
+body:not(.nigeria-election-mode) #cctv-election-filters {
+  display: none !important;
+}
+
 .cctv-calibration-block {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 9px;
@@ -522,7 +527,9 @@ body.nigeria-election-mode #pp-toggles,
 body.nigeria-election-mode #street-level-panel,
 body.nigeria-election-mode #global-context-panel,
 body.nigeria-election-mode #cctv-panel .cctv-calibration-block,
-body.nigeria-election-mode #cctv-panel #cctv-quality-chip {
+body.nigeria-election-mode #cctv-panel #cctv-quality-chip,
+body.nigeria-election-mode #cctv-panel #cctv-source-badge,
+body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
   display: none !important;
 }
 

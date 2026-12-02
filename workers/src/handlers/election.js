@@ -26,6 +26,22 @@ export async function handleElection(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
 
+  // 0. GET /api/election/thumb/:videoId — same-origin YouTube thumbnail proxy (prevents WebGL tainted canvas)
+  if (path.startsWith('/api/election/thumb/') && request.method === 'GET') {
+    const videoId = decodeURIComponent(path.slice('/api/election/thumb/'.length)).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!videoId) return jsonResponse({ error: 'Invalid video ID' }, 400);
+    const upstream = await fetch(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
+    if (!upstream.ok) return new Response('Thumbnail unavailable', { status: 502 });
+    return new Response(upstream.body, {
+      status: 200,
+      headers: {
+        'Content-Type': upstream.headers.get('Content-Type') || 'image/jpeg',
+        'Cache-Control': 'public, max-age=300',
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
+  }
+
   // 1. GET /api/election/polling-units?state=...
   if (path === '/api/election/polling-units' && request.method === 'GET') {
     const state = url.searchParams.get('state')?.trim() || '';
