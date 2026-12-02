@@ -15,6 +15,7 @@ import { readShellElements } from './shellElements.js';
 import { CockpitCoordinator } from './cockpitCoordinator.js';
 import { ContextControls } from './context.js';
 import { CctvControls } from './cctv.js';
+import { NigeriaElectionController } from './nigeriaElectionController.js';
 import { StreetLevelControls } from './streetLevelControls.js';
 import { RadioControls } from './radio.js';
 import { LocalSdrControls } from './localSdrControls.js';
@@ -1034,6 +1035,14 @@ export class StyleManager extends ShellFacade {
         setSplitFlapText,
       },
     });
+    this._electionController = new NigeriaElectionController({
+      cctvLayer,
+      flyToLocation: ({ lat, lon, heightM }) =>
+        this.viewer?.camera?.flyTo?.({
+          destination: this._cesium?.Cartesian3?.fromDegrees?.(lon, lat, heightM),
+          duration: 1.4,
+        }),
+    });
   }
 
   /**
@@ -1194,6 +1203,43 @@ export class StyleManager extends ShellFacade {
     outsideOpacityPct,
   } = {}) {
     return this._visualSettings.setDetection(...arguments);
+  }
+
+  /**
+   * Toggle Nigeria Election Monitoring mode:
+   * - Hides left Data Layers panel and right Display, Street Level, and Context panels
+   * - Reveals Social panel on the right rail and hides CCTV calibration card
+   * @param {boolean} enabled
+   * @returns {Promise<{ok: boolean, enabled: boolean}>}
+   */
+  async setNigeriaElectionMode(enabled) {
+    const active = Boolean(enabled);
+    this._nigeriaElectionMode = active;
+    document.body.classList.toggle('nigeria-election-mode', active);
+
+    const toggleHidden = (id, shouldHide) => {
+      const el = document.getElementById(id);
+      if (el) el.hidden = shouldHide;
+    };
+
+    toggleHidden('data-panel', active);
+    toggleHidden('pp-toggles', active);
+    toggleHidden('street-level-panel', active);
+    toggleHidden('global-context-panel', active);
+    toggleHidden('social-panel', !active);
+    toggleHidden('cctv-election-filters', !active);
+    toggleHidden('cctv-pu-info', !active);
+    toggleHidden('cctv-volunteer-link', !active);
+
+    if (active) {
+      this.setPanelCollapsed?.('cctv-panel', false, { explicit: true });
+      this.setPanelCollapsed?.('social-panel', false, { explicit: true });
+      await this._electionController?.activate?.();
+    }
+
+    this._panelLayoutController?.scheduleRightPanelLayout?.();
+    this._panelLayoutController?.scheduleLeftPanelLayout?.();
+    return { ok: true, enabled: active };
   }
 
   /**

@@ -23,6 +23,7 @@ import { handleTerrain }   from './handlers/terrain.js';
 import { handleWeather }   from './handlers/weather.js';
 import { handleWind }      from './handlers/wind.js';
 import { handleCctv }      from './handlers/cctv.js';
+import { handleElection }  from './handlers/election.js';
 import { handleOverpass }  from './handlers/overpass.js';
 import { handleMilitary }  from './handlers/military.js';
 import { handleMapillary } from './handlers/mapillary.js';
@@ -60,6 +61,8 @@ const ROUTES = [
   ['/api/wind',           handleWind],
   // Cameras
   ['/api/cctv',           handleCctv],
+  // Nigeria Election Monitoring
+  ['/api/election',       handleElection],
   // OSM
   ['/api/overpass',       handleOverpass],
   ['/api/military',       handleMilitary],

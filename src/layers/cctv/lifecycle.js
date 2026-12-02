@@ -74,7 +74,12 @@ export function createLifecycle({
       layerState._viewer.scene.primitives.add(layerState._billboards);
       registerSpriteCollection('cctv', layerState._billboards);
 
-      const sources = await parts.catalog.loadCameraSources();
+      const customCatalog = Array.isArray(layerState._customCatalog)
+        ? layerState._customCatalog
+        : null;
+      const sources = customCatalog
+        ? customCatalog
+        : await parts.catalog.loadCameraSources();
       const catalogFromSources = parts.catalog.buildCatalogFromSources(sources);
       const catalog = catalogFromSources.length
         ? catalogFromSources

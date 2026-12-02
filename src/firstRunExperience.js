@@ -89,6 +89,12 @@ export function environmentalLabel(choice = ENVIRONMENTAL_LABEL_CHOICE) {
 
 /** @type {Readonly<Record<string, object>>} */
 export const FIRST_RUN_MISSIONS = Object.freeze({
+  'nigeria-election': Object.freeze({
+    kind: 'election',
+    layerIds: Object.freeze(['cctv']),
+    mapStack: 'bing-labels',
+    busyText: 'Loading Nigeria Election Monitoring…',
+  }),
   contacts: Object.freeze({
     kind: 'context',
     contextMode: 'contacts',
@@ -265,11 +271,15 @@ export function rememberFirstRunSessionDismissed(sessionStorageRef) {
  */
 export async function runFirstRunChoice(
   choice,
-  { setContextMode, setLayerEnabled, flyToGlobe },
+  { setContextMode, setLayerEnabled, flyToGlobe, enterNigeriaElectionMode },
 ) {
   const mission = FIRST_RUN_MISSIONS[choice];
   if (!mission) return { ok: false, choice };
   if (mission.kind === 'none') return { ok: true, choice };
+  if (mission.kind === 'election') {
+    const result = await enterNigeriaElectionMode?.(mission);
+    return { ok: result !== false && result?.ok !== false, choice, result };
+  }
   if (mission.kind === 'context') {
     const result = await setContextMode(mission.contextMode);
     return { ok: Boolean(result?.ok), choice, result };
@@ -475,6 +485,16 @@ export function initFirstRunExperience({
         setLayerEnabled: (layerId) =>
           dataManager.setEnabled(layerId, true, { origin: 'user' }),
         flyToGlobe: () => styleManager.resetToGlobeView(),
+        enterNigeriaElectionMode: async (mission) => {
+          if (mission?.mapStack && typeof styleManager.setMapStack === 'function') {
+            await styleManager.setMapStack(mission.mapStack);
+          }
+          await styleManager.setNigeriaElectionMode?.(true);
+          const cctvOk =
+            (await dataManager.setEnabled('cctv', true, { origin: 'user' })) !==
+            false;
+          return { ok: cctvOk };
+        },
       });
     } catch (error) {
       // A thrown mission is a real defect worth seeing in a bug report; the

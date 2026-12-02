@@ -31,6 +31,7 @@
         <img id="cctv-frame" alt="CCTV feed frame" />
         <canvas id="cctv-video" class="cctv-frame" hidden></canvas>
         <video id="cctv-archive-video" class="cctv-frame" playsinline preload="metadata" hidden></video>
+        <iframe id="cctv-youtube-frame" class="cctv-frame" title="Live stream player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
       </div>
       <div id="cctv-live-controls" class="cctv-live-controls">
         <button id="cctv-frame-prev" class="scene-btn cctv-playback-btn" disabled title="Previous saved live frame">◀ PREV</button>
@@ -50,10 +51,20 @@
         </div>
       </div>
       <div id="cctv-source-badge" role="status" aria-live="polite">SOURCE · UNKNOWN</div>
+      <div id="cctv-election-filters" class="cctv-controls" hidden>
+        <select id="cctv-state-select" aria-label="Filter polling units by state">
+          <option value="ALL">All States</option>
+        </select>
+        <select id="cctv-source-select" aria-label="CCTV stream source">
+          <option value="0">Source 1</option>
+        </select>
+      </div>
+      <div id="cctv-pu-info" class="cctv-pu-info" hidden></div>
       <div id="cctv-meta">Enable CCTV to load camera intersections</div>
       <div class="cctv-controls">
         <button id="cctv-enable-btn" class="scene-btn">CCTV OFF</button>
         <button id="cctv-nearest-btn" class="scene-btn">NEAREST</button>
+        <a id="cctv-volunteer-link" class="scene-btn" href="/volunteer.html" target="_blank" rel="noopener" hidden>SUBMIT</a>
       </div>
       <div class="cctv-controls">
         <button id="cctv-prev-btn" class="scene-btn">PREV</button>

@@ -1,0 +1,179 @@
+import { jsonResponse } from '../lib/cors.js';
+import { STARTER_POLLING_UNITS } from '../../../src/data/nigeriaPollingUnits.js';
+
+// Ephemeral fallback store when D1 (env.DB) is not yet bound
+const memSources = new Map();
+const memSocial = new Map();
+
+function detectPlatform(rawUrl) {
+  const u = String(rawUrl || '').toLowerCase();
+  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+  if (u.includes('tiktok.com')) return 'tiktok';
+  if (u.includes('instagram.com')) return 'instagram';
+  if (u.includes('x.com') || u.includes('twitter.com')) return 'x';
+  if (u.includes('facebook.com') || u.includes('fb.watch')) return 'facebook';
+  if (u.includes('.m3u8')) return 'hls';
+  return 'video';
+}
+
+export async function handleElection(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  // 1. GET /api/election/polling-units?state=...
+  if (path === '/api/election/polling-units' && request.method === 'GET') {
+    const state = url.searchParams.get('state')?.trim() || '';
+    if (env.DB) {
+      const stmt = state && state !== 'ALL'
+        ? env.DB.prepare('SELECT * FROM polling_units WHERE lower(state) = lower(?) ORDER BY pu_code').bind(state)
+        : env.DB.prepare('SELECT * FROM polling_units ORDER BY pu_code LIMIT 500');
+      const { results: units } = await stmt.all();
+      if (units && units.length > 0) {
+        const { results: allSources } = await env.DB.prepare(
+          'SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources ORDER BY source_number ASC'
+        ).all();
+        const byPu = new Map();
+        for (const s of allSources || []) {
+          if (!byPu.has(s.pu_code)) byPu.set(s.pu_code, { live: [], h24: [] });
+          const bucket = byPu.get(s.pu_code);
+          const item = { sourceNumber: s.source_number, url: s.url, platform: s.platform, submittedBy: s.submitted_by, createdAt: s.created_at };
+          if (s.mode === '24h') bucket.h24.push(item);
+          else bucket.live.push(item);
+        }
+        return jsonResponse({
+          pollingUnits: units.map((u) => ({
+            puCode: u.pu_code,
+            name: u.name,
+            locationDesc: u.location_desc,
+            state: u.state,
+            lga: u.lga,
+            ward: u.ward,
+            registeredVoters: u.registered_voters,
+            lat: u.lat,
+            lon: u.lon,
+            precision: u.precision,
+            asOf: u.as_of,
+            liveSources: byPu.get(u.pu_code)?.live || [],
+            archive24hSources: byPu.get(u.pu_code)?.h24 || [],
+          })),
+        });
+      }
+    }
+
+    const filtered = state && state !== 'ALL'
+      ? STARTER_POLLING_UNITS.filter((u) => u.state.toLowerCase() === state.toLowerCase())
+      : STARTER_POLLING_UNITS;
+
+    return jsonResponse({
+      pollingUnits: filtered.map((u) => {
+        const mem = memSources.get(u.puCode) || { live: [], h24: [] };
+        return {
+          ...u,
+          liveSources: [...(u.liveSources || []), ...mem.live],
+          archive24hSources: [...(u.archive24hSources || []), ...mem.h24],
+        };
+      }),
+    });
+  }
+
+  // 2. POST /api/election/sources — volunteer submits live or 24h link (auto-assigns Source 1, 2, ...)
+  if (path === '/api/election/sources' && request.method === 'POST') {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    }
+    const puCode = String(body?.puCode || '').trim();
+    const mode = body?.mode === '24h' ? '24h' : 'live';
+    const rawUrl = String(body?.url || '').trim();
+    const submittedBy = String(body?.submittedBy || 'volunteer').trim();
+    if (!puCode || !rawUrl) {
+      return jsonResponse({ error: 'puCode and url are required' }, 400);
+    }
+    const platform = body?.platform || detectPlatform(rawUrl);
+
+    if (env.DB) {
+      const row = await env.DB.prepare(
+        'SELECT COALESCE(MAX(source_number), 0) AS maxNum FROM pu_sources WHERE pu_code = ? AND mode = ?'
+      ).bind(puCode, mode).first();
+      const sourceNumber = Number(row?.maxNum || 0) + 1;
+      await env.DB.prepare(
+        'INSERT INTO pu_sources (pu_code, mode, source_number, url, platform, submitted_by) VALUES (?, ?, ?, ?, ?, ?)'
+      ).bind(puCode, mode, sourceNumber, rawUrl, platform, submittedBy).run();
+      return jsonResponse({ ok: true, puCode, mode, sourceNumber, label: `Source ${sourceNumber}`, platform }, 201);
+    }
+
+    if (!memSources.has(puCode)) memSources.set(puCode, { live: [], h24: [] });
+    const bucket = memSources.get(puCode);
+    const arr = mode === '24h' ? bucket.h24 : bucket.live;
+    const sourceNumber = arr.length + 1;
+    arr.push({ sourceNumber, url: rawUrl, platform, submittedBy, createdAt: new Date().toISOString() });
+    return jsonResponse({ ok: true, puCode, mode, sourceNumber, label: `Source ${sourceNumber}`, platform }, 201);
+  }
+
+  // 3. GET /api/election/social?puCode=...
+  if (path === '/api/election/social' && request.method === 'GET') {
+    const puCode = url.searchParams.get('puCode')?.trim() || '';
+    if (!puCode) return jsonResponse({ posts: [] });
+
+    if (env.DB) {
+      const { results } = await env.DB.prepare(
+        'SELECT id, pu_code, platform, url, author, content, created_at FROM social_posts WHERE pu_code = ? ORDER BY created_at DESC LIMIT 50'
+      ).bind(puCode).all();
+      return jsonResponse({
+        posts: (results || []).map((r) => ({
+          id: r.id,
+          puCode: r.pu_code,
+          platform: r.platform,
+          url: r.url,
+          author: r.author,
+          content: r.content,
+          createdAt: r.created_at,
+        })),
+      });
+    }
+
+    return jsonResponse({ posts: memSocial.get(puCode) || [] });
+  }
+
+  // 4. POST /api/election/social — volunteer submits social post for a polling unit
+  if (path === '/api/election/social' && request.method === 'POST') {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    }
+    const puCode = String(body?.puCode || '').trim();
+    const platform = String(body?.platform || 'Citizen Report').trim();
+    const postUrl = String(body?.url || '').trim();
+    const author = String(body?.author || 'Volunteer').trim();
+    const content = String(body?.content || '').trim();
+    if (!puCode || !content) {
+      return jsonResponse({ error: 'puCode and content are required' }, 400);
+    }
+
+    if (env.DB) {
+      await env.DB.prepare(
+        'INSERT INTO social_posts (pu_code, platform, url, author, content) VALUES (?, ?, ?, ?, ?)'
+      ).bind(puCode, platform, postUrl, author, content).run();
+      return jsonResponse({ ok: true, puCode, platform }, 201);
+    }
+
+    if (!memSocial.has(puCode)) memSocial.set(puCode, []);
+    memSocial.get(puCode).unshift({
+      id: Date.now(),
+      puCode,
+      platform,
+      url: postUrl,
+      author,
+      content,
+      createdAt: new Date().toISOString(),
+    });
+    return jsonResponse({ ok: true, puCode, platform }, 201);
+  }
+
+  return jsonResponse({ error: 'Not found' }, 404);
+}
+

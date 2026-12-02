@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nigeria Election Monitoring — Volunteer Submission</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #040a10;
+        --panel: rgba(8, 22, 34, 0.92);
+        --border: rgba(0, 212, 255, 0.28);
+        --accent: #6be8ff;
+        --text: #e2f5ff;
+        --muted: #8ab4c9;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #0a1e2e 0%, var(--bg) 70%);
+        color: var(--text);
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        padding: 24px 16px;
+      }
+      .container {
+        max-width: 720px;
+        margin: 0 auto;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        letter-spacing: 0.6px;
+        color: var(--accent);
+      }
+      p.sub {
+        margin: 0 0 20px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 18px;
+      }
+      .tab-btn {
+        flex: 1;
+        padding: 10px 12px;
+        background: rgba(0, 20, 32, 0.8);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12px;
+        letter-spacing: 0.5px;
+      }
+      .tab-btn.active {
+        background: rgba(0, 212, 255, 0.2);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .field {
+        margin-bottom: 14px;
+      }
+      label {
+        display: block;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      select, input, textarea {
+        width: 100%;
+        padding: 10px 12px;
+        background: rgba(3, 12, 20, 0.9);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        font-size: 13px;
+      }
+      textarea { min-height: 90px; resize: vertical; }
+      button.submit-btn {
+        width: 100%;
+        padding: 12px;
+        background: rgba(0, 212, 255, 0.22);
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 0.8px;
+        cursor: pointer;
+      }
+      button.submit-btn:hover { background: rgba(0, 212, 255, 0.32); }
+      .status {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        display: none;
+      }
+      .status.ok { display: block; background: rgba(16, 185, 129, 0.18); border: 1px solid #34d399; color: #a7f3d0; }
+      .status.err { display: block; background: rgba(239, 68, 68, 0.18); border: 1px solid #f87171; color: #fecaca; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>NIGERIA ELECTION MONITORING · VOLUNTEER PORTAL</h1>
+      <p class="sub">Pick a polling unit to submit a Live / 24H video source (auto-assigned Source 1, Source 2, ...) or a social media / citizen report.</p>
+
+      <div class="field">
+        <label for="state-select">State</label>
+        <select id="state-select"></select>
+      </div>
+      <div class="field">
+        <label for="pu-select">Polling Unit</label>
+        <select id="pu-select"></select>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="stream">CCTV STREAM (LIVE / 24H)</button>
+        <button type="button" class="tab-btn" data-tab="social">SOCIAL MEDIA POST</button>
+      </div>
+
+      <form id="stream-form">
+        <div class="field">
+          <label for="stream-mode">Stream Type</label>
+          <select id="stream-mode">
+            <option value="live">Live Stream (YouTube Live / HLS / External)</option>
+            <option value="24h">24H Recorded Archive (MP4 / Video Link)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="stream-url">Video / Stream URL</label>
+          <input id="stream-url" type="url" required placeholder="https://www.youtube.com/watch?v=... or https://.../stream.m3u8" />
+        </div>
+        <div class="field">
+          <label for="stream-author">Volunteer Name / Handle (Optional)</label>
+          <input id="stream-author" type="text" placeholder="@observer_ondo" />
+        </div>
+        <button type="submit" class="submit-btn">SUBMIT STREAM SOURCE</button>
+      </form>
+
+      <form id="social-form" class="hidden">
+        <div class="field">
+          <label for="social-platform">Platform</label>
+          <select id="social-platform">
+            <option value="X / Twitter">X / Twitter</option>
+            <option value="Facebook">Facebook</option>
+            <option value="Instagram">Instagram</option>
+            <option value="TikTok">TikTok</option>
+            <option value="Citizen Report">Direct Citizen Report</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="social-url">Post URL (Optional)</label>
+          <input id="social-url" type="url" placeholder="https://x.com/..." />
+        </div>
+        <div class="field">
+          <label for="social-author">Author / Handle</label>
+          <input id="social-author" type="text" placeholder="@citizen_reporter" />
+        </div>
+        <div class="field">
+          <label for="social-content">Observation / Report</label>
+          <textarea id="social-content" required placeholder="Describe what is happening at this polling unit..."></textarea>
+        </div>
+        <button type="submit" class="submit-btn">SUBMIT SOCIAL REPORT</button>
+      </form>
+
+      <div id="status-box" class="status" role="status" aria-live="polite"></div>
+    </main>
+
+    <script type="module">
+      const stateSelect = document.getElementById('state-select');
+      const puSelect = document.getElementById('pu-select');
+      const streamForm = document.getElementById('stream-form');
+      const socialForm = document.getElementById('social-form');
+      const statusBox = document.getElementById('status-box');
+
+      const STATES = ['ALL', 'Ondo', 'Lagos', 'FCT Abuja', 'Rivers', 'Kano', 'Oyo', 'Ogun', 'Edo', 'Delta', 'Kaduna', 'Enugu', 'Anambra'];
+      stateSelect.innerHTML = STATES.map((s) => `<option value="${s}">${s === 'ALL' ? 'All States' : s}</option>`).join('');
+      stateSelect.value = 'Ondo';
+
+      function showStatus(msg, ok = true) {
+        statusBox.textContent = msg;
+        statusBox.className = `status ${ok ? 'ok' : 'err'}`;
+      }
+
+      async function loadPollingUnits() {
+        const st = stateSelect.value;
+        const q = st && st !== 'ALL' ? `?state=${encodeURIComponent(st)}` : '';
+        try {
+          const res = await fetch(`/api/election/polling-units${q}`);
+          const data = await res.json();
+          const units = data?.pollingUnits || [];
+          puSelect.innerHTML = units.map((u) => `<option value="${u.puCode}">${u.puCode} · ${u.name} (${u.lga}, ${u.state})</option>`).join('');
+        } catch {
+          showStatus('Could not load polling units from API.', false);
+        }
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.dataset.tab;
+          streamForm.classList.toggle('hidden', tab !== 'stream');
+          socialForm.classList.toggle('hidden', tab !== 'social');
+        });
+      });
+
+      stateSelect.addEventListener('change', loadPollingUnits);
+
+      streamForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/election/sources', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            puCode: puSelect.value,
+            mode: document.getElementById('stream-mode').value,
+            url: document.getElementById('stream-url').value,
+            submittedBy: document.getElementById('stream-author').value || 'volunteer',
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          showStatus(`Saved as ${data.label} (${data.mode.toUpperCase()}) for PU ${data.puCode}.`);
+          streamForm.reset();
+        } else {
+          showStatus(data?.error || 'Submission failed.', false);
+        }
+      });
+
+      socialForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/election/social', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            puCode: puSelect.value,
+            platform: document.getElementById('social-platform').value,
+            url: document.getElementById('social-url').value,
+            author: document.getElementById('social-author').value || 'Volunteer',
+            content: document.getElementById('social-content').value,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          showStatus(`Social report saved for PU ${data.puCode}.`);
+          socialForm.reset();
+        } else {
+          showStatus(data?.error || 'Submission failed.', false);
+        }
+      });
+
+      loadPollingUnits();
+    </script>
+  </body>
+</html>
+

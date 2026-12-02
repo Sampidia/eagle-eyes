@@ -35,3 +35,8 @@ OPENSKY_AUTH_MODE          = "oauth"
 [dev]
 port = 8787
 local_protocol = "http"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "eagle-eyes-election"
+database_id = "07e2f0ef-f382-434c-a8ec-fd29931223d6"

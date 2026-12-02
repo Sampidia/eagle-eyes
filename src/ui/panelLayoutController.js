@@ -232,6 +232,7 @@ export class PanelLayoutController {
       for (const panel of [
         this._ppToggles,
         this._cctvPanel,
+        document.getElementById('social-panel'),
         this._weatherPanel,
         this._recentImageryPanel,
         this._streetLevelPanel,
