@@ -277,7 +277,7 @@ export class NigeriaElectionController {
 
     if (countEl) countEl.textContent = String(posts.length);
     if (posts.length === 0) {
-      listEl.innerHTML = `<div class="social-empty">No social reports yet for ${this._escape(puCode)}. Use SUBMIT POST / STREAM to add one.</div>`;
+      listEl.innerHTML = `<div class="social-empty">No social reports yet for ${this._escape(puCode)}.</div>`;
       return;
     }
 
