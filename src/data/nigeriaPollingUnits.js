@@ -169,6 +169,7 @@ export function pollingUnitToCamera(pu) {
     : [];
   const primaryLive = liveSources[0] || null;
   const primary24h = archive24hSources[0] || null;
+  const ytId = extractYouTubeVideoId(primaryLive?.url || '');
   return {
     id: `PU-${pu.puCode}`,
     puCode: pu.puCode,
@@ -192,6 +193,7 @@ export function pollingUnitToCamera(pu) {
     pitchDeg: -18,
     feedType: primaryLive?.feedType || 'image',
     streamUrl: primaryLive?.url || '',
+    frameUrlOverride: ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null,
     liveSources,
     archive24hSources,
     archives: {

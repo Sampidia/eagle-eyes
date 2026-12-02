@@ -204,12 +204,14 @@ export function _renderCctvState(state) {
     }
   }
 
+  const youtubeActive = !document.getElementById('cctv-youtube-frame')?.hidden;
   const liveIntent = enabled && !!activeCamera?.isVideo;
   if (this._cctvVideo) {
-    this._cctvVideo.hidden = !liveIntent;
-    if (this._cctvFrame) this._cctvFrame.hidden = liveIntent;
+    this._cctvVideo.hidden = !liveIntent || youtubeActive;
+    if (this._cctvFrame) this._cctvFrame.hidden = liveIntent || youtubeActive;
     const visible =
       liveIntent &&
+      !youtubeActive &&
       !document.hidden &&
       !this._cctvPanel?.classList.contains('collapsed');
     if (!visible || this._cctvVideoCameraId !== activeId) {
@@ -224,7 +226,7 @@ export function _renderCctvState(state) {
     }
   }
 
-  if (this._cctvFrame && !liveIntent) {
+  if (this._cctvFrame && !liveIntent && !youtubeActive) {
     const nextSrc = enabled ? activeCamera?.frameUrl : null;
     const nextCameraId = enabled ? activeCamera?.id || '' : '';
     const cameraChanged = this._cctvFrame.dataset.cameraId !== nextCameraId;

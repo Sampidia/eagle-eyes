@@ -526,11 +526,22 @@ body.nigeria-election-mode #cctv-panel #cctv-quality-chip {
   display: none !important;
 }
 
+#cctv-frame-wrap {
+  position: relative;
+}
+
+#cctv-frame-wrap:has(#cctv-youtube-frame:not([hidden])) #cctv-frame {
+  display: none !important;
+}
+
 #cctv-youtube-frame {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   border: 0;
   background: #000;
+  z-index: 3;
 }
 
 .cctv-pu-info {

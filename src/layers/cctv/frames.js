@@ -150,8 +150,9 @@ export function createFrames({ state: layerState, services, parts, source }) {
    * @returns {string} Frame URL.
    */
 
-  function frameUrlFor(...args) {
-    return source.getFrameUrl(...args);
+  function frameUrlFor(camera, ...rest) {
+    if (camera?.frameUrlOverride) return camera.frameUrlOverride;
+    return source.getFrameUrl(camera, ...rest);
   }
 
   /**

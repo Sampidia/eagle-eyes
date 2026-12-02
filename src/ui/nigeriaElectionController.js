@@ -80,6 +80,20 @@ export class NigeriaElectionController {
         this.selectPollingUnit(val.slice(3), { syncCamera: false });
       }
     });
+
+    if (this._cctvLayer?.subscribe && !this._unsubCctv) {
+      this._unsubCctv = this._cctvLayer.subscribe((state) => {
+        if (!this._active) return;
+        const activeId = state?.activeCameraId || '';
+        if (activeId.startsWith('PU-')) {
+          const puCode = activeId.slice(3);
+          if (puCode !== this._selectedPuCode || state?.enabled !== this._lastCctvEnabled) {
+            this._lastCctvEnabled = state?.enabled;
+            void this.selectPollingUnit(puCode, { syncCamera: false });
+          }
+        }
+      });
+    }
   }
 
   async activate() {
@@ -88,8 +102,8 @@ export class NigeriaElectionController {
     this._populateStateDropdown();
     await this.loadPollingUnits(this._stateFilter);
     if (this._flyToLocation) {
-      // Focus on Ondo / Ore–Lagos Express starter corridor initially
-      this._flyToLocation({ lat: 6.74565, lon: 4.87748, heightM: 18000 });
+      // Focus closely on Ore–Lagos Express starter polling unit corridor
+      this._flyToLocation({ lat: 6.74565, lon: 4.87748, heightM: 2200 });
     }
   }
 
@@ -204,6 +218,7 @@ export class NigeriaElectionController {
       select.appendChild(opt);
       select.disabled = true;
       this._hideYouTubeEmbed();
+      this._setSourceBadge('SOURCE · STANDBY');
       return;
     }
     select.disabled = false;
@@ -236,8 +251,10 @@ export class NigeriaElectionController {
       if (img) img.hidden = true;
       if (canvas) canvas.hidden = true;
       if (archiveVid) archiveVid.hidden = true;
-      ytFrame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0`;
+      const targetSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0`;
+      if (ytFrame.src !== targetSrc) ytFrame.src = targetSrc;
       ytFrame.hidden = false;
+      this._setSourceBadge(`SOURCE · YOUTUBE ${this._mode.toUpperCase()} (Source ${src.sourceNumber || index + 1})`);
       return;
     }
     this._hideYouTubeEmbed();
@@ -245,7 +262,13 @@ export class NigeriaElectionController {
       archiveVid.src = src.url;
       archiveVid.hidden = false;
       if (img) img.hidden = true;
+      this._setSourceBadge(`SOURCE · 24H ARCHIVE (Source ${src.sourceNumber || index + 1})`);
     }
+  }
+
+  _setSourceBadge(text) {
+    const badge = this._el('cctv-source-badge');
+    if (badge) badge.textContent = text;
   }
 
   _hideYouTubeEmbed() {

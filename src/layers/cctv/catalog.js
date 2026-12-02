@@ -185,6 +185,7 @@ export function createCatalog({ state: layerState, services, parts, source }) {
         ).toLowerCase(),
         feedType,
         feedConfigured: typeof source.url === 'string' && !!source.url.trim(),
+        frameUrlOverride: source.frameUrlOverride || null,
         lat,
         lon,
         headingDeg,
