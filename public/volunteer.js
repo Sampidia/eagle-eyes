@@ -79,12 +79,14 @@ streamForm.addEventListener('submit', async (e) => {
         submittedBy: document.getElementById('stream-author').value || 'volunteer',
       }),
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
     if (res.ok && data.ok) {
       showStatus(`Saved as ${data.label} (${data.mode.toUpperCase()}) for PU ${data.puCode}.`);
       streamForm.reset();
     } else {
-      showStatus(data?.error || 'Submission failed.', false);
+      showStatus(data?.error || `Submission failed (HTTP ${res.status}).`, false);
     }
   } catch {
     showStatus('Network error submitting stream source.', false);
@@ -105,12 +107,14 @@ socialForm.addEventListener('submit', async (e) => {
         content: document.getElementById('social-content').value,
       }),
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
     if (res.ok && data.ok) {
       showStatus(`Social report saved for PU ${data.puCode}.`);
       socialForm.reset();
     } else {
-      showStatus(data?.error || 'Submission failed.', false);
+      showStatus(data?.error || `Submission failed (HTTP ${res.status}).`, false);
     }
   } catch {
     showStatus('Network error submitting social post.', false);

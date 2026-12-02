@@ -1,5 +1,11 @@
-import { jsonResponse } from '../lib/cors.js';
 import { STARTER_POLLING_UNITS } from '../../../src/data/nigeriaPollingUnits.js';
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
 
 // Ephemeral fallback store when D1 (env.DB) is not yet bound
 const memSources = new Map();
