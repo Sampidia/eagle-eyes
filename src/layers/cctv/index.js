@@ -58,14 +58,19 @@ export function createCctvLayer({ services, source }) {
       async setCustomCatalog(cameras) {
         state._customCatalog = Array.isArray(cameras) ? cameras : null;
         if (state._viewer && typeof parts.lifecycle.methods.init === 'function') {
+          const savedListeners = new Set(state._listeners);
           const wasEnabled = state._enabled;
           if (typeof parts.lifecycle.methods.destroy === 'function') {
             await parts.lifecycle.methods.destroy();
+          }
+          for (const listener of savedListeners) {
+            state._listeners.add(listener);
           }
           await parts.lifecycle.methods.init(state._viewer);
           if (wasEnabled && typeof parts.lifecycle.methods.enable === 'function') {
             parts.lifecycle.methods.enable();
           }
+          parts.presentation.notifyListeners();
         }
       },
       calibrationPatchMovesAnchor:

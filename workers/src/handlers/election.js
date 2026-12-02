@@ -29,54 +29,62 @@ export async function handleElection(request, env) {
   // 1. GET /api/election/polling-units?state=...
   if (path === '/api/election/polling-units' && request.method === 'GET') {
     const state = url.searchParams.get('state')?.trim() || '';
+    let baseUnits = [];
+    const byPu = new Map();
+
     if (env.DB) {
       const stmt = state && state !== 'ALL'
         ? env.DB.prepare('SELECT * FROM polling_units WHERE lower(state) = lower(?) ORDER BY pu_code').bind(state)
         : env.DB.prepare('SELECT * FROM polling_units ORDER BY pu_code LIMIT 500');
       const { results: units } = await stmt.all();
       if (units && units.length > 0) {
-        const { results: allSources } = await env.DB.prepare(
-          'SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources ORDER BY source_number ASC'
-        ).all();
-        const byPu = new Map();
-        for (const s of allSources || []) {
-          if (!byPu.has(s.pu_code)) byPu.set(s.pu_code, { live: [], h24: [] });
-          const bucket = byPu.get(s.pu_code);
-          const item = { sourceNumber: s.source_number, url: s.url, platform: s.platform, submittedBy: s.submitted_by, createdAt: s.created_at };
-          if (s.mode === '24h') bucket.h24.push(item);
-          else bucket.live.push(item);
-        }
-        return jsonResponse({
-          pollingUnits: units.map((u) => ({
-            puCode: u.pu_code,
-            name: u.name,
-            locationDesc: u.location_desc,
-            state: u.state,
-            lga: u.lga,
-            ward: u.ward,
-            registeredVoters: u.registered_voters,
-            lat: u.lat,
-            lon: u.lon,
-            precision: u.precision,
-            asOf: u.as_of,
-            liveSources: byPu.get(u.pu_code)?.live || [],
-            archive24hSources: byPu.get(u.pu_code)?.h24 || [],
-          })),
-        });
+        baseUnits = units.map((u) => ({
+          puCode: u.pu_code,
+          name: u.name,
+          locationDesc: u.location_desc,
+          state: u.state,
+          lga: u.lga,
+          ward: u.ward,
+          registeredVoters: u.registered_voters,
+          lat: u.lat,
+          lon: u.lon,
+          precision: u.precision,
+          asOf: u.as_of,
+        }));
+      }
+
+      const { results: allSources } = await env.DB.prepare(
+        'SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources ORDER BY source_number ASC'
+      ).all();
+      for (const s of allSources || []) {
+        if (!byPu.has(s.pu_code)) byPu.set(s.pu_code, { live: [], h24: [] });
+        const bucket = byPu.get(s.pu_code);
+        const item = {
+          sourceNumber: s.source_number,
+          url: s.url,
+          platform: s.platform,
+          submittedBy: s.submitted_by,
+          createdAt: s.created_at,
+        };
+        if (s.mode === '24h') bucket.h24.push(item);
+        else bucket.live.push(item);
       }
     }
 
-    const filtered = state && state !== 'ALL'
-      ? STARTER_POLLING_UNITS.filter((u) => u.state.toLowerCase() === state.toLowerCase())
-      : STARTER_POLLING_UNITS;
+    if (baseUnits.length === 0) {
+      baseUnits = state && state !== 'ALL'
+        ? STARTER_POLLING_UNITS.filter((u) => u.state.toLowerCase() === state.toLowerCase())
+        : STARTER_POLLING_UNITS;
+    }
 
     return jsonResponse({
-      pollingUnits: filtered.map((u) => {
+      pollingUnits: baseUnits.map((u) => {
+        const dbSources = byPu.get(u.puCode);
         const mem = memSources.get(u.puCode) || { live: [], h24: [] };
         return {
           ...u,
-          liveSources: [...(u.liveSources || []), ...mem.live],
-          archive24hSources: [...(u.archive24hSources || []), ...mem.h24],
+          liveSources: dbSources ? dbSources.live : [...(u.liveSources || []), ...mem.live],
+          archive24hSources: dbSources ? dbSources.h24 : [...(u.archive24hSources || []), ...mem.h24],
         };
       }),
     });

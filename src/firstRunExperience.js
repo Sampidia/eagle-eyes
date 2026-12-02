@@ -486,19 +486,17 @@ export function initFirstRunExperience({
           dataManager.setEnabled(layerId, true, { origin: 'user' }),
         flyToGlobe: () => styleManager.resetToGlobeView(),
         enterNigeriaElectionMode: async (mission) => {
-          if (mission?.mapStack && typeof styleManager.setMapStack === 'function') {
-            try {
-              await styleManager.setMapStack(mission.mapStack);
-            } catch {
-              // Keep going even if Ion token is missing in local dev
-            }
-          }
-          await styleManager.setNigeriaElectionMode?.(true);
-          try {
-            await dataManager.setEnabled('cctv', true, { origin: 'user' });
-          } catch {
-            // Election mode still opens even if remote CCTV catalog is offline
-          }
+          // Run basemap switch, election mode setup, and CCTV enable without
+          // blocking the launcher dismissal on slow network calls.
+          void Promise.resolve()
+            .then(async () => {
+              if (mission?.mapStack && typeof styleManager.setMapStack === 'function') {
+                await styleManager.setMapStack(mission.mapStack).catch(() => {});
+              }
+              await styleManager.setNigeriaElectionMode?.(true);
+              await dataManager.setEnabled('cctv', true, { origin: 'user' }).catch(() => {});
+            })
+            .catch(() => {});
           return { ok: true };
         },
       });
