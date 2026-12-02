@@ -130,7 +130,7 @@ export class NigeriaElectionController {
 
     this._pollingUnits = units;
     this._syncPollingUnitDropdowns();
-    this._pushCamerasToCctvLayer();
+    await this._pushCamerasToCctvLayer();
 
     const firstCode = units[0]?.puCode || '';
     if (firstCode && !units.some((u) => u.puCode === this._selectedPuCode)) {
@@ -155,10 +155,10 @@ export class NigeriaElectionController {
     }
   }
 
-  _pushCamerasToCctvLayer() {
+  async _pushCamerasToCctvLayer() {
     if (!this._cctvLayer?.setCustomCatalog) return;
     const cameras = this._pollingUnits.map(pollingUnitToCamera);
-    this._cctvLayer.setCustomCatalog(cameras);
+    await this._cctvLayer.setCustomCatalog(cameras);
   }
 
   async selectPollingUnit(puCode, { syncCamera = true } = {}) {

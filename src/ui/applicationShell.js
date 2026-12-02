@@ -1037,11 +1037,13 @@ export class StyleManager extends ShellFacade {
     });
     this._electionController = new NigeriaElectionController({
       cctvLayer,
-      flyToLocation: ({ lat, lon, heightM }) =>
+      flyToLocation: ({ lat, lon, heightM }) => {
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
         this.viewer?.camera?.flyTo?.({
-          destination: this._cesium?.Cartesian3?.fromDegrees?.(lon, lat, heightM),
+          destination: Cesium.Cartesian3.fromDegrees(lon, lat, heightM),
           duration: 1.4,
-        }),
+        });
+      },
     });
   }
 
@@ -1223,13 +1225,13 @@ export class StyleManager extends ShellFacade {
     };
 
     toggleHidden('data-panel', active);
+    toggleHidden('scene-panel', active);
     toggleHidden('pp-toggles', active);
     toggleHidden('street-level-panel', active);
     toggleHidden('global-context-panel', active);
     toggleHidden('social-panel', !active);
     toggleHidden('cctv-election-filters', !active);
     toggleHidden('cctv-pu-info', !active);
-    toggleHidden('cctv-volunteer-link', !active);
 
     if (active) {
       this.setPanelCollapsed?.('cctv-panel', false, { explicit: true });

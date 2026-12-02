@@ -487,13 +487,19 @@ export function initFirstRunExperience({
         flyToGlobe: () => styleManager.resetToGlobeView(),
         enterNigeriaElectionMode: async (mission) => {
           if (mission?.mapStack && typeof styleManager.setMapStack === 'function') {
-            await styleManager.setMapStack(mission.mapStack);
+            try {
+              await styleManager.setMapStack(mission.mapStack);
+            } catch {
+              // Keep going even if Ion token is missing in local dev
+            }
           }
           await styleManager.setNigeriaElectionMode?.(true);
-          const cctvOk =
-            (await dataManager.setEnabled('cctv', true, { origin: 'user' })) !==
-            false;
-          return { ok: cctvOk };
+          try {
+            await dataManager.setEnabled('cctv', true, { origin: 'user' });
+          } catch {
+            // Election mode still opens even if remote CCTV catalog is offline
+          }
+          return { ok: true };
         },
       });
     } catch (error) {

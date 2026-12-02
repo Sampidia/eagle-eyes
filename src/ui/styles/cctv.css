@@ -517,6 +517,7 @@
 
 /* ── Nigeria Election Monitoring Mode ──────────────────────────────────────── */
 body.nigeria-election-mode #data-panel,
+body.nigeria-election-mode #scene-panel,
 body.nigeria-election-mode #pp-toggles,
 body.nigeria-election-mode #street-level-panel,
 body.nigeria-election-mode #global-context-panel,
