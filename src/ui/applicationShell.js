@@ -1039,6 +1039,7 @@ export class StyleManager extends ShellFacade {
       cctvLayer,
       flyToLocation: ({ lat, lon, heightM }) => {
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        this.viewer?.camera?.cancelFlight?.();
         this.viewer?.camera?.flyTo?.({
           destination: Cesium.Cartesian3.fromDegrees(lon, lat, heightM),
           duration: 1.4,

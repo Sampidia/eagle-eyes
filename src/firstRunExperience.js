@@ -495,6 +495,7 @@ export function initFirstRunExperience({
               }
               await styleManager.setNigeriaElectionMode?.(true);
               await dataManager.setEnabled('cctv', true, { origin: 'user' }).catch(() => {});
+              styleManager._electionController?.focusActivePollingUnit?.();
             })
             .catch(() => {});
           return { ok: true };

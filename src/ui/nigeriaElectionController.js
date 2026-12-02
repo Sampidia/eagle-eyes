@@ -101,9 +101,20 @@ export class NigeriaElectionController {
     this._bindEvents();
     this._populateStateDropdown();
     await this.loadPollingUnits(this._stateFilter);
-    if (this._flyToLocation) {
-      // Focus closely on Ore–Lagos Express starter polling unit corridor
-      this._flyToLocation({ lat: 6.74565, lon: 4.87748, heightM: 2200 });
+    this.focusActivePollingUnit();
+  }
+
+  focusActivePollingUnit() {
+    const pu =
+      this._pollingUnits.find((u) => u.puCode === this._selectedPuCode) ||
+      this._pollingUnits[0];
+    if (!pu) return;
+    const camId = `PU-${pu.puCode}`;
+    this._cctvLayer?.selectCamera?.(camId);
+    if (this._cctvLayer?.focusCamera) {
+      this._cctvLayer.focusCamera(camId, 1.4);
+    } else if (this._flyToLocation) {
+      this._flyToLocation({ lat: pu.lat, lon: pu.lon, heightM: 900 });
     }
   }
 
