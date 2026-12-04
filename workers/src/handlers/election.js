@@ -42,16 +42,46 @@ export async function handleElection(request, env) {
     });
   }
 
-  // 1. GET /api/election/polling-units?state=...
+  // 1a. GET /api/election/lgas?state=...
+  if (path === '/api/election/lgas' && request.method === 'GET') {
+    const state = url.searchParams.get('state')?.trim() || '';
+    let lgas = [];
+    if (env.DB && state && state !== 'ALL') {
+      const { results } = await env.DB.prepare(
+        'SELECT DISTINCT lga FROM polling_units WHERE lower(state) = lower(?) ORDER BY lga ASC'
+      ).bind(state).all();
+      lgas = (results || []).map((r) => r.lga).filter(Boolean);
+    }
+    if (lgas.length === 0) {
+      lgas = [...new Set(
+        STARTER_POLLING_UNITS
+          .filter((u) => !state || state === 'ALL' || u.state.toLowerCase() === state.toLowerCase())
+          .map((u) => u.lga),
+      )].sort();
+    }
+    return jsonResponse({ lgas });
+  }
+
+  // 1b. GET /api/election/polling-units?state=...&lga=...
   if (path === '/api/election/polling-units' && request.method === 'GET') {
     const state = url.searchParams.get('state')?.trim() || '';
+    const lga = url.searchParams.get('lga')?.trim() || '';
     let baseUnits = [];
     const byPu = new Map();
 
     if (env.DB) {
-      const stmt = state && state !== 'ALL'
-        ? env.DB.prepare('SELECT * FROM polling_units WHERE lower(state) = lower(?) ORDER BY pu_code').bind(state)
-        : env.DB.prepare('SELECT * FROM polling_units ORDER BY pu_code LIMIT 500');
+      let stmt;
+      if (state && state !== 'ALL' && lga && lga !== 'ALL') {
+        stmt = env.DB.prepare(
+          'SELECT * FROM polling_units WHERE lower(state) = lower(?) AND lower(lga) = lower(?) ORDER BY pu_code'
+        ).bind(state, lga);
+      } else if (state && state !== 'ALL') {
+        stmt = env.DB.prepare(
+          'SELECT * FROM polling_units WHERE lower(state) = lower(?) ORDER BY pu_code LIMIT 2000'
+        ).bind(state);
+      } else {
+        stmt = env.DB.prepare('SELECT * FROM polling_units ORDER BY pu_code LIMIT 500');
+      }
       const { results: units } = await stmt.all();
       if (units && units.length > 0) {
         baseUnits = units.map((u) => ({

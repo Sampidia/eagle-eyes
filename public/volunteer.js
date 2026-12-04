@@ -1,4 +1,5 @@
 const stateSelect = document.getElementById('state-select');
+const lgaSelect = document.getElementById('lga-select');
 const puSelect = document.getElementById('pu-select');
 const streamForm = document.getElementById('stream-form');
 const socialForm = document.getElementById('social-form');
@@ -31,9 +32,42 @@ function showStatus(msg, ok = true) {
   statusBox.className = `status ${ok ? 'ok' : 'err'}`;
 }
 
+async function loadLgas() {
+  const st = stateSelect.value;
+  if (!st || st === 'ALL') {
+    lgaSelect.innerHTML = '<option value="ALL">All LGAs</option>';
+    await loadLgas();
+    return;
+  }
+  let lgas = [];
+  try {
+    const res = await fetch(`/api/election/lgas?state=${encodeURIComponent(st)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.lgas)) lgas = data.lgas;
+    }
+  } catch {
+    // Fall back to local starter LGAs
+  }
+  if (lgas.length === 0) {
+    lgas = [...new Set(
+      FALLBACK_UNITS.filter((u) => u.state.toLowerCase() === st.toLowerCase()).map((u) => u.lga),
+    )];
+  }
+  lgaSelect.innerHTML =
+    '<option value="ALL">All LGAs in State</option>' +
+    lgas.map((l) => `<option value="${l}">${l}</option>`).join('');
+  if (lgas.length > 0) lgaSelect.value = lgas[0];
+  await loadLgas();
+}
+
 async function loadPollingUnits() {
   const st = stateSelect.value;
-  const q = st && st !== 'ALL' ? `?state=${encodeURIComponent(st)}` : '';
+  const lga = lgaSelect?.value || 'ALL';
+  const params = new URLSearchParams();
+  if (st && st !== 'ALL') params.set('state', st);
+  if (lga && lga !== 'ALL') params.set('lga', lga);
+  const q = params.toString() ? `?${params.toString()}` : '';
   let units = [];
   try {
     const res = await fetch(`/api/election/polling-units${q}`);
@@ -50,7 +84,7 @@ async function loadPollingUnits() {
       : FALLBACK_UNITS;
   }
   puSelect.innerHTML = units
-    .map((u) => `<option value="${u.puCode}">${u.puCode} · ${u.name} (${u.lga}, ${u.state})</option>`)
+    .map((u) => `<option value="${u.puCode}">${u.puCode} · ${u.name} (${u.ward ? `${u.ward}, ` : ''}${u.lga}, ${u.state})</option>`)
     .join('');
 }
 
@@ -64,7 +98,8 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
   });
 });
 
-stateSelect.addEventListener('change', loadPollingUnits);
+stateSelect.addEventListener('change', loadLgas);
+lgaSelect?.addEventListener('change', loadPollingUnits);
 
 streamForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -121,5 +156,5 @@ socialForm.addEventListener('submit', async (e) => {
   }
 });
 
-loadPollingUnits();
+loadLgas();
 
