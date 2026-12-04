@@ -162,6 +162,7 @@
 }
 #right-context-rail > #pp-toggles,
 #right-context-rail > #cctv-panel:not(.panel-floating),
+#right-context-rail > #social-panel,
 #right-context-rail > #street-level-panel:not(.panel-floating),
 #right-context-rail > #weather-panel,
 #right-context-rail > #recent-imagery-panel,
@@ -177,6 +178,7 @@
   pointer-events: auto;
 }
 #right-context-rail #cctv-panel:not(.panel-floating),
+#right-context-rail #social-panel,
 #right-context-rail #street-level-panel:not(.panel-floating),
 #right-context-rail #weather-panel,
 #right-context-rail #recent-imagery-panel {
@@ -193,6 +195,7 @@
   min-height: 0;
 }
 #right-context-rail #cctv-panel.collapsed:not(.panel-floating),
+#right-context-rail #social-panel.collapsed,
 #right-context-rail #street-level-panel.collapsed:not(.panel-floating),
 #right-context-rail #weather-panel.collapsed,
 #right-context-rail #recent-imagery-panel.collapsed {
@@ -208,6 +211,7 @@
 }
 #right-context-rail > #pp-toggles.collapsed .pp-header-row,
 #right-context-rail #cctv-panel.collapsed .cctv-panel-inner,
+#right-context-rail #social-panel.collapsed .social-panel-inner,
 #right-context-rail #street-level-panel.collapsed .street-level-panel-inner,
 #right-context-rail #weather-panel.collapsed .weather-panel-inner,
 #right-context-rail #recent-imagery-panel.collapsed .recent-imagery-panel-inner,
@@ -219,6 +223,7 @@
   box-sizing: border-box;
 }
 #right-context-rail #cctv-panel:not(.collapsed) .cctv-panel-inner,
+#right-context-rail #social-panel:not(.collapsed) .social-panel-inner,
 #right-context-rail
   #street-level-panel:not(.collapsed)
   .street-level-panel-inner {
@@ -273,6 +278,7 @@
 #right-context-rail.layout-focus > #pp-toggles:not(.collapsed),
 #right-context-rail.layout-focus
   > #cctv-panel:not(.collapsed):not(.panel-floating),
+#right-context-rail.layout-focus > #social-panel:not(.collapsed),
 #right-context-rail.layout-focus
   > #street-level-panel:not(.collapsed):not(.panel-floating),
 #right-context-rail.layout-focus > #weather-panel:not(.collapsed),
@@ -295,6 +301,9 @@
 #right-context-rail.layout-focus
   > #cctv-panel:not(.collapsed):not(.panel-floating)
   .cctv-panel-inner,
+#right-context-rail.layout-focus
+  > #social-panel:not(.collapsed)
+  .social-panel-inner,
 #right-context-rail.layout-focus
   > #street-level-panel:not(.collapsed):not(.panel-floating)
   .street-level-panel-inner,
@@ -344,6 +353,9 @@
 #right-context-rail[data-rail-measuring]
   > [data-panel-id]:not(.collapsed)
   > .cctv-panel-inner,
+#right-context-rail[data-rail-measuring]
+  > [data-panel-id]:not(.collapsed)
+  > .social-panel-inner,
 #right-context-rail[data-rail-measuring]
   > [data-panel-id]:not(.collapsed)
   > .street-level-panel-inner,

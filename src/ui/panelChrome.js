@@ -25,6 +25,7 @@ const SHARE_PANEL_STATE_SPECS = Object.freeze([
 const COCKPIT_ENTRY_COLLAPSE_PANEL_IDS = Object.freeze([
   'data-panel',
   'cctv-panel',
+  'social-panel',
   'weather-panel',
   'recent-imagery-panel',
   'street-level-panel',
@@ -290,6 +291,7 @@ export class PanelChrome {
     const isRightRail = [
       'pp-toggles',
       'cctv-panel',
+      'social-panel',
       'weather-panel',
       'recent-imagery-panel',
       'street-level-panel',

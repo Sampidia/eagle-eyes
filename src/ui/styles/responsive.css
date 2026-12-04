@@ -218,6 +218,8 @@
   #right-context-rail #pp-toggles.collapsed .pp-header-row,
   #right-context-rail #cctv-panel:not(.panel-floating),
   #right-context-rail #cctv-panel.collapsed:not(.panel-floating),
+  #right-context-rail #social-panel,
+  #right-context-rail #social-panel.collapsed,
   #right-context-rail #street-level-panel:not(.panel-floating),
   #right-context-rail #street-level-panel.collapsed:not(.panel-floating),
   #right-context-rail #recent-imagery-panel,

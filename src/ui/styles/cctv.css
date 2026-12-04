@@ -566,11 +566,6 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
 }
 
 /* ── Social Panel (Nigeria Election Monitoring) ────────────────────────────── */
-#social-panel {
-  --panel-expanded-width: 360px;
-  width: var(--panel-expanded-width);
-}
-
 .social-panel-inner {
   position: relative;
   background: var(--glass-bg);
@@ -580,10 +575,34 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 44vh;
+  min-height: 0;
+  max-height: 100%;
+  box-sizing: border-box;
   overflow-y: auto;
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
+}
+
+#social-panel .panel-header {
+  flex: 0 0 auto;
+}
+
+#social-panel.collapsed .cyber-panel-body,
+#social-panel[hidden] {
+  display: none !important;
+}
+
+#social-panel.collapsed .panel-title {
+  font-size: 8px;
+  letter-spacing: 1.8px;
+}
+
+#social-panel.collapsed .panel-header {
+  margin-bottom: 2px;
+}
+
+#social-panel.collapsed .social-panel-inner {
+  padding-bottom: 10px;
 }
 
 .social-controls {
