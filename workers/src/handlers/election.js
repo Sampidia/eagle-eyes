@@ -42,6 +42,42 @@ export async function handleElection(request, env) {
     });
   }
 
+  // 1c. GET /api/election/search?q=...
+  if (path === '/api/election/search' && request.method === 'GET') {
+    const q = url.searchParams.get('q')?.trim() || '';
+    if (!q) return jsonResponse({ pollingUnits: [] });
+    const like = `%${q}%`;
+    let units = [];
+    if (env.DB) {
+      const { results } = await env.DB.prepare(
+        `SELECT * FROM polling_units
+         WHERE pu_code LIKE ? OR lower(name) LIKE lower(?) OR lower(ward) LIKE lower(?) OR lower(lga) LIKE lower(?) OR lower(state) LIKE lower(?)
+         ORDER BY pu_code LIMIT 25`
+      ).bind(like, like, like, like, like).all();
+      units = (results || []).map((u) => ({
+        puCode: u.pu_code,
+        name: u.name,
+        locationDesc: u.location_desc,
+        state: u.state,
+        lga: u.lga,
+        ward: u.ward,
+        lat: u.lat,
+        lon: u.lon,
+        precision: u.precision,
+        asOf: u.as_of,
+      }));
+    }
+    if (units.length === 0) {
+      const needle = q.toLowerCase();
+      units = STARTER_POLLING_UNITS.filter((u) =>
+        [u.puCode, u.name, u.ward, u.lga, u.state].some((v) =>
+          String(v || '').toLowerCase().includes(needle),
+        ),
+      ).slice(0, 25);
+    }
+    return jsonResponse({ pollingUnits: units });
+  }
+
   // 1a. GET /api/election/lgas?state=...
   if (path === '/api/election/lgas' && request.method === 'GET') {
     const state = url.searchParams.get('state')?.trim() || '';

@@ -47,6 +47,17 @@ export const NIGERIA_STATES = Object.freeze([
   { code: '37', name: 'FCT Abuja', lat: 9.0765, lon: 7.3986 },
 ]);
 
+export const NIGERIA_ELECTION_CITIES = Object.freeze([
+  { id: 'ng-lagos', name: 'Lagos', state: 'Lagos' },
+  { id: 'ng-abuja', name: 'Abuja', state: 'FCT Abuja' },
+  { id: 'ng-kano', name: 'Kano', state: 'Kano' },
+  { id: 'ng-ph', name: 'Port Harcourt', state: 'Rivers' },
+  { id: 'ng-ibadan', name: 'Ibadan', state: 'Oyo' },
+  { id: 'ng-benin', name: 'Benin City', state: 'Edo' },
+  { id: 'ng-enugu', name: 'Enugu', state: 'Enugu' },
+  { id: 'ng-ondo', name: 'Ore / Ondo', state: 'Ondo' },
+]);
+
 /**
  * Verified starter polling units (Ore–Lagos Expressway / Odigbo LGA, Ondo State).
  * Expanded nationwide via `/api/election/polling-units?state=...`.

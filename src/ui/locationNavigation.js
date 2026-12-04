@@ -1,6 +1,7 @@
 import * as Cesium from 'cesium';
 import { createStateChannel } from '../app/stateChannel.js';
 import { LocationControls } from './location.js';
+import { NIGERIA_ELECTION_CITIES } from '../data/nigeriaPollingUnits.js';
 
 /** Own destination selection, lookup, orbit and world-jump lifetime. */
 export class LocationNavigation {
@@ -110,11 +111,15 @@ export class LocationNavigation {
       isCurrent: (generation) =>
         !this._disposed && generation === this._navigationGeneration,
       beforeFly: (generation) => this._reassertNavigationHandoff(generation),
-      search: (query, options) =>
-        searchAndFlyTo(this.viewer, query, {
+      search: (query, options) => {
+        if (this._electionMode && typeof this._onElectionSearch === 'function') {
+          return this._onElectionSearch(query, options);
+        }
+        return searchAndFlyTo(this.viewer, query, {
           placeSearch: this.placeSearch,
           ...options,
-        }),
+        });
+      },
       onResult: (destination) => {
         if (destination.outlineUnavailable)
           this._showToast('Detailed outline unavailable');
@@ -144,6 +149,45 @@ export class LocationNavigation {
       onSearch: (query) => this._locationLookup.run(query),
       onReset: () => this.resetToGlobeView(),
     });
+  }
+
+  /**
+   * Switch the bottom location pills and search between global cities and
+   * Nigeria Election Monitoring cities/polling units.
+   */
+  setElectionLocationMode(enabled, { onSelectState, onSearchPollingUnit } = {}) {
+    this._electionMode = Boolean(enabled);
+    this._onElectionSearch = onSearchPollingUnit || null;
+    const pills = this._locationPills;
+    if (!pills) return;
+
+    if (this._electionMode) {
+      if (this._poiRow) this._poiRow.replaceChildren();
+      if (this._locationBarDivider) this._locationBarDivider.style.display = 'none';
+      if (this._locationSearch) {
+        this._locationSearch.placeholder = 'Search Nigeria polling units, wards, LGAs...';
+      }
+      pills.replaceChildren();
+      for (const city of NIGERIA_ELECTION_CITIES) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'location-pill';
+        pill.dataset.locationId = city.id;
+        pill.textContent = city.name;
+        pill.addEventListener('click', () => {
+          pills.querySelectorAll('.location-pill').forEach((p) => p.classList.remove('active'));
+          pill.classList.add('active');
+          onSelectState?.(city.state);
+        });
+        pills.appendChild(pill);
+      }
+      return;
+    }
+
+    if (this._locationSearch) {
+      this._locationSearch.placeholder = 'Search any location...';
+    }
+    this._initLocationControls?.();
   }
 
   _beginWorldJumpTransition() {

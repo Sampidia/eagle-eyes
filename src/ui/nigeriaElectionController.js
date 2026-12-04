@@ -119,6 +119,70 @@ export class NigeriaElectionController {
     }
   }
 
+  async selectStateAndFirstPollingUnit(stateName) {
+    this._stateFilter = stateName || 'ALL';
+    const stateSelect = this._el('cctv-state-select');
+    if (stateSelect) stateSelect.value = this._stateFilter;
+    await this.loadPollingUnits(this._stateFilter);
+    const first = this._pollingUnits[0];
+    if (first) {
+      await this.selectPollingUnit(first.puCode, { syncCamera: true });
+      this.focusActivePollingUnit();
+    } else {
+      const stateMeta = NIGERIA_STATES.find((s) => s.name === this._stateFilter);
+      if (stateMeta && this._flyToLocation) {
+        this._flyToLocation({ lat: stateMeta.lat, lon: stateMeta.lon, heightM: 12000 });
+      }
+    }
+  }
+
+  async searchAndFocusPollingUnit(query) {
+    const q = String(query || '').trim();
+    if (!q) return null;
+    let matches = [];
+    try {
+      const res = await this._fetch(
+        `/api/election/search?q=${encodeURIComponent(q)}`,
+        { cache: 'no-store' },
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.pollingUnits)) matches = data.pollingUnits;
+      }
+    } catch {
+      // Fallback to local polling units search
+    }
+    if (matches.length === 0) {
+      const needle = q.toLowerCase();
+      matches = STARTER_POLLING_UNITS.filter((u) =>
+        [u.puCode, u.name, u.ward, u.lga, u.state].some((v) =>
+          String(v || '').toLowerCase().includes(needle),
+        ),
+      );
+    }
+    const target = matches[0];
+    if (!target) return null;
+
+    if (target.state && target.state !== this._stateFilter) {
+      this._stateFilter = target.state;
+      const stateSelect = this._el('cctv-state-select');
+      if (stateSelect) stateSelect.value = this._stateFilter;
+      await this.loadPollingUnits(this._stateFilter);
+    }
+    if (!this._pollingUnits.some((u) => u.puCode === target.puCode)) {
+      this._pollingUnits = [target, ...this._pollingUnits];
+      this._syncPollingUnitDropdowns();
+      await this._pushCamerasToCctvLayer();
+    }
+    await this.selectPollingUnit(target.puCode, { syncCamera: true });
+    this.focusActivePollingUnit();
+    return {
+      label: `${target.name} (${target.lga}, ${target.state})`,
+      lat: target.lat,
+      lon: target.lon,
+    };
+  }
+
   _populateStateDropdown() {
     const select = this._el('cctv-state-select');
     if (!select) return;
@@ -209,12 +273,10 @@ export class NigeriaElectionController {
   _renderPuInfo(pu) {
     const box = this._el('cctv-pu-info');
     if (!box) return;
-    const voters = Number(pu.registeredVoters || 0).toLocaleString();
     box.hidden = false;
     box.innerHTML = [
       `<div><strong>PU:</strong> ${this._escape(pu.puCode)} · ${this._escape(pu.name)}</div>`,
       `<div><strong>Area:</strong> ${this._escape(pu.ward)} Ward, ${this._escape(pu.lga)} LGA, ${this._escape(pu.state)}</div>`,
-      `<div><strong>Registered Voters:</strong> ${this._escape(voters)} <span>(as of ${this._escape(pu.asOf || '2026-12-02')})</span></div>`,
     ].join('');
   }
 
