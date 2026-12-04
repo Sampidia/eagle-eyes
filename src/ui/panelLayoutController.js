@@ -207,7 +207,14 @@ export class PanelLayoutController {
       if (!panel) continue;
       // A floating window keeps its restored place and size.
       if (!panel.classList.contains('panel-floating')) {
-        for (const property of ['top', 'right', 'bottom', 'left', 'z-index'])
+        for (const property of [
+          'top',
+          'right',
+          'bottom',
+          'left',
+          'width',
+          'z-index',
+        ])
           panel.style.removeProperty(property);
         panel.classList.remove('panel-draggable', 'panel-dragging');
       }

@@ -587,9 +587,17 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
   flex: 0 0 auto;
 }
 
+#cctv-panel.collapsed .cyber-panel-body,
 #social-panel.collapsed .cyber-panel-body,
 #social-panel[hidden] {
   display: none !important;
+}
+
+#right-context-rail #cctv-panel.collapsed:not(.panel-floating),
+#right-context-rail #social-panel.collapsed {
+  width: var(--right-display-collapsed-width);
+  min-width: 0;
+  margin-left: auto;
 }
 
 #social-panel.collapsed .panel-title {
