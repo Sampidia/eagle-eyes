@@ -214,20 +214,27 @@ export async function handleElection(request, env) {
     if (!puCode) return jsonResponse({ posts: [] });
 
     if (env.DB) {
-      const { results } = await env.DB.prepare(
-        'SELECT id, pu_code, platform, url, author, content, created_at FROM social_posts WHERE pu_code = ? ORDER BY created_at DESC LIMIT 50'
-      ).bind(puCode).all();
-      return jsonResponse({
-        posts: (results || []).map((r) => ({
-          id: r.id,
-          puCode: r.pu_code,
-          platform: r.platform,
-          url: r.url,
-          author: r.author,
-          content: r.content,
-          createdAt: r.created_at,
-        })),
-      });
+      try {
+        const { results } = await env.DB.prepare(
+          'SELECT id, pu_code, platform, url, author, content, created_at FROM social_posts WHERE pu_code = ? ORDER BY created_at DESC LIMIT 50'
+        ).bind(puCode).all();
+        return jsonResponse({
+          posts: (results || []).map((r) => ({
+            id: r.id,
+            puCode: r.pu_code,
+            platform: r.platform,
+            url: r.url,
+            author: r.author,
+            content: r.content,
+            createdAt: r.created_at,
+          })),
+        });
+      } catch (err) {
+        if (String(err?.message || '').includes('no such table')) {
+          return jsonResponse({ posts: [] });
+        }
+        return jsonResponse({ error: err?.message || 'Database error loading social posts' }, 500);
+      }
     }
 
     return jsonResponse({ posts: memSocial.get(puCode) || [] });
@@ -251,10 +258,31 @@ export async function handleElection(request, env) {
     }
 
     if (env.DB) {
-      await env.DB.prepare(
-        'INSERT INTO social_posts (pu_code, platform, url, author, content) VALUES (?, ?, ?, ?, ?)'
-      ).bind(puCode, platform, postUrl, author, content).run();
-      return jsonResponse({ ok: true, puCode, platform }, 201);
+      try {
+        await env.DB.prepare(
+          'INSERT INTO social_posts (pu_code, platform, url, author, content) VALUES (?, ?, ?, ?, ?)'
+        ).bind(puCode, platform, postUrl, author, content).run();
+        return jsonResponse({ ok: true, puCode, platform }, 201);
+      } catch (err) {
+        if (String(err?.message || '').includes('no such table')) {
+          await env.DB.prepare(
+            `CREATE TABLE IF NOT EXISTS social_posts (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              pu_code TEXT NOT NULL,
+              platform TEXT NOT NULL,
+              url TEXT DEFAULT '',
+              author TEXT DEFAULT 'Volunteer',
+              content TEXT NOT NULL,
+              created_at TEXT DEFAULT (datetime('now'))
+            )`
+          ).run();
+          await env.DB.prepare(
+            'INSERT INTO social_posts (pu_code, platform, url, author, content) VALUES (?, ?, ?, ?, ?)'
+          ).bind(puCode, platform, postUrl, author, content).run();
+          return jsonResponse({ ok: true, puCode, platform }, 201);
+        }
+        return jsonResponse({ error: err?.message || 'Database error saving social post' }, 500);
+      }
     }
 
     if (!memSocial.has(puCode)) memSocial.set(puCode, []);
