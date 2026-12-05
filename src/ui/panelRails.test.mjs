@@ -792,3 +792,14 @@ test('right layout ignores a hidden panel: no lane, no gap, no auto-collapse', (
     ) <= alone,
   );
 });
+
+test('right layout keeps collapsed panels visible in nigeria-election-mode', () => {
+  const f = fixture('right');
+  f.stack.ownerDocument.body = element('body');
+  f.stack.ownerDocument.body.classList.add('nigeria-election-mode');
+  f.expand(f.second, 250);
+  f.run();
+
+  assert.equal(f.stack.classList.contains('layout-exclusive'), false);
+  assert.equal(f.first.getAttribute('aria-hidden'), undefined);
+});

@@ -616,7 +616,7 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
 body.nigeria-election-mode
   #right-context-rail.layout-exclusive
   > :is(#cctv-panel, #social-panel).collapsed {
-  display: block;
+  display: block !important;
   flex: 0 0 auto;
 }
 
