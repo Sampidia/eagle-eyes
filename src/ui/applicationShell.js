@@ -1235,6 +1235,7 @@ export class StyleManager extends ShellFacade {
     toggleHidden('cctv-pu-info', !active);
 
     if (active) {
+      this.dockPanel?.('cctv-panel');
       this.setPanelCollapsed?.('cctv-panel', false, { explicit: true });
       this.setPanelCollapsed?.('social-panel', false, { explicit: true });
       this._locationNavigation?.setElectionLocationMode?.(true, {

@@ -603,10 +603,13 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
 @media (min-width: 961px) {
   body.nigeria-election-mode #right-context-rail #cctv-panel.collapsed,
   body.nigeria-election-mode #right-context-rail #social-panel.collapsed {
+    position: relative;
+    inset: auto;
     width: var(--right-display-collapsed-width) !important;
     max-width: var(--right-display-collapsed-width);
     min-width: 0;
     margin-left: auto;
+    margin-right: 0;
   }
 }
 
