@@ -600,6 +600,16 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
   margin-left: auto;
 }
 
+@media (min-width: 961px) {
+  body.nigeria-election-mode #right-context-rail #cctv-panel.collapsed,
+  body.nigeria-election-mode #right-context-rail #social-panel.collapsed {
+    width: var(--right-display-collapsed-width) !important;
+    max-width: var(--right-display-collapsed-width);
+    min-width: 0;
+    margin-left: auto;
+  }
+}
+
 #social-panel.collapsed .panel-title {
   font-size: 8px;
   letter-spacing: 1.8px;
