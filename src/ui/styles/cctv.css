@@ -613,6 +613,13 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
   }
 }
 
+body.nigeria-election-mode
+  #right-context-rail.layout-exclusive
+  > :is(#cctv-panel, #social-panel).collapsed {
+  display: block;
+  flex: 0 0 auto;
+}
+
 #social-panel.collapsed .panel-title {
   font-size: 8px;
   letter-spacing: 1.8px;

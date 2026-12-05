@@ -117,10 +117,15 @@ export function layoutRightPanelRail({
       !panel.classList.contains('collapsed') &&
       (!isMobile || panel.id !== 'pp-toggles'),
   );
-  const exclusive = shouldHideCollapsedRightPanels({
-    hudVariant: hud.variant,
-    hasExpandedPanel,
-  });
+  const nigeriaElectionMode =
+    stack.ownerDocument?.body?.classList?.contains('nigeria-election-mode') ===
+    true;
+  const exclusive =
+    !nigeriaElectionMode &&
+    shouldHideCollapsedRightPanels({
+      hudVariant: hud.variant,
+      hasExpandedPanel,
+    });
   stack.classList.toggle('layout-exclusive', exclusive);
   for (const panel of panels) {
     if (exclusive && panel.classList.contains('collapsed'))
