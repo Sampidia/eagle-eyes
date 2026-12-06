@@ -25,10 +25,15 @@ export class NigeriaElectionController {
     this._flyToLocation = flyToLocation;
     this._active = false;
     this._stateFilter = 'ALL';
+    this._lgaFilter = 'ALL';
+    this._puSearchQuery = '';
     this._mode = 'live';
+    this._allUnits = [...STARTER_POLLING_UNITS];
     this._pollingUnits = [...STARTER_POLLING_UNITS];
     this._selectedPuCode = STARTER_POLLING_UNITS[0]?.puCode || '';
     this._bound = false;
+    this._staticLgasCache = null;
+    this._staticPuCache = new Map();
   }
 
   _el(id) {
@@ -42,11 +47,38 @@ export class NigeriaElectionController {
     const stateSelect = this._el('cctv-state-select');
     stateSelect?.addEventListener('change', async () => {
       this._stateFilter = stateSelect.value || 'ALL';
-      await this.loadPollingUnits(this._stateFilter);
+      this._lgaFilter = 'ALL';
+      this._puSearchQuery = '';
+      const searchInput = this._el('cctv-pu-search');
+      if (searchInput) searchInput.value = '';
+      await this._loadLgasForState(this._stateFilter);
+      await this.loadPollingUnits(this._stateFilter, this._lgaFilter);
+      const firstPu = this._pollingUnits[0];
       const stateMeta = NIGERIA_STATES.find((s) => s.name === this._stateFilter);
-      if (stateMeta && this._flyToLocation) {
+      if (firstPu && this._flyToLocation) {
+        this._flyToLocation({ lat: firstPu.lat, lon: firstPu.lon, heightM: 25000 });
+      } else if (stateMeta && this._flyToLocation) {
         this._flyToLocation({ lat: stateMeta.lat, lon: stateMeta.lon, heightM: 35000 });
       }
+    });
+
+    const lgaSelect = this._el('cctv-lga-select');
+    lgaSelect?.addEventListener('change', async () => {
+      this._lgaFilter = lgaSelect.value || 'ALL';
+      this._puSearchQuery = '';
+      const searchInput = this._el('cctv-pu-search');
+      if (searchInput) searchInput.value = '';
+      await this.loadPollingUnits(this._stateFilter, this._lgaFilter);
+      const firstPu = this._pollingUnits[0];
+      if (firstPu && this._flyToLocation) {
+        this._flyToLocation({ lat: firstPu.lat, lon: firstPu.lon, heightM: 12000 });
+      }
+    });
+
+    const puSearchInput = this._el('cctv-pu-search');
+    puSearchInput?.addEventListener('input', () => {
+      this._puSearchQuery = puSearchInput.value || '';
+      void this._applySearchFilter();
     });
 
     const sourceSelect = this._el('cctv-source-select');
@@ -100,8 +132,9 @@ export class NigeriaElectionController {
     this._active = true;
     this._bindEvents();
     this._populateStateDropdown();
+    await this._loadLgasForState(this._stateFilter);
     this._cctvLayer?.setParams?.({ autoHop: false });
-    await this.loadPollingUnits(this._stateFilter);
+    await this.loadPollingUnits(this._stateFilter, this._lgaFilter);
     this.focusActivePollingUnit();
   }
 
@@ -121,9 +154,14 @@ export class NigeriaElectionController {
 
   async selectStateAndFirstPollingUnit(stateName) {
     this._stateFilter = stateName || 'ALL';
+    this._lgaFilter = 'ALL';
+    this._puSearchQuery = '';
     const stateSelect = this._el('cctv-state-select');
     if (stateSelect) stateSelect.value = this._stateFilter;
-    await this.loadPollingUnits(this._stateFilter);
+    const searchInput = this._el('cctv-pu-search');
+    if (searchInput) searchInput.value = '';
+    await this._loadLgasForState(this._stateFilter);
+    await this.loadPollingUnits(this._stateFilter, this._lgaFilter);
     const first = this._pollingUnits[0];
     if (first) {
       await this.selectPollingUnit(first.puCode, { syncCamera: true });
@@ -183,6 +221,98 @@ export class NigeriaElectionController {
     };
   }
 
+  _slugifyState(name) {
+    return String(name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  async _getStaticLgas(stateName) {
+    if (!stateName || stateName === 'ALL') return [];
+    if (!this._staticLgasCache) {
+      try {
+        const res = await this._fetch('/data/inec-lgas.json');
+        if (res.ok) {
+          this._staticLgasCache = await res.json();
+        }
+      } catch {
+        this._staticLgasCache = {};
+      }
+    }
+    return Array.isArray(this._staticLgasCache?.[stateName])
+      ? this._staticLgasCache[stateName]
+      : [];
+  }
+
+  async _loadLgasForState(stateName) {
+    const lgaSelect = this._el('cctv-lga-select');
+    if (!lgaSelect) return;
+    if (!stateName || stateName === 'ALL') {
+      lgaSelect.innerHTML = '<option value="ALL">All LGAs</option>';
+      lgaSelect.value = 'ALL';
+      return;
+    }
+    let lgas = await this._getStaticLgas(stateName);
+    if (lgas.length === 0) {
+      try {
+        const res = await this._fetch(`/api/election/lgas?state=${encodeURIComponent(stateName)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.lgas)) lgas = data.lgas;
+        }
+      } catch {
+        // Ignore network errors
+      }
+    }
+    lgaSelect.innerHTML = '<option value="ALL">All LGAs</option>';
+    for (const lga of lgas) {
+      const opt = this._doc.createElement('option');
+      opt.value = lga;
+      opt.textContent = lga;
+      lgaSelect.appendChild(opt);
+    }
+    lgaSelect.value = this._lgaFilter;
+  }
+
+  async _getStaticPollingUnits(stateName, lgaName) {
+    if (!stateName || stateName === 'ALL') return [];
+    const slug = this._slugifyState(stateName);
+    if (!this._staticPuCache.has(slug)) {
+      try {
+        const res = await this._fetch(`/data/pu/${slug}.json`);
+        if (res.ok) {
+          const rows = await res.json();
+          this._staticPuCache.set(slug, Array.isArray(rows) ? rows : []);
+        } else {
+          this._staticPuCache.set(slug, []);
+        }
+      } catch {
+        this._staticPuCache.set(slug, []);
+      }
+    }
+    const rows = this._staticPuCache.get(slug) || [];
+    const targetLga = lgaName && lgaName !== 'ALL' ? lgaName.toLowerCase() : '';
+    const filtered = targetLga
+      ? rows.filter((r) => String(r[3] || '').toLowerCase() === targetLga)
+      : rows;
+    return filtered.map(([puCode, name, ward, lga, lat, lon]) => ({
+      puCode,
+      name,
+      locationDesc: `${ward ? `${ward} Ward, ` : ''}${lga} LGA, ${stateName}`,
+      state: stateName,
+      lga,
+      ward,
+      registeredVoters: 0,
+      lat: Number(lat) || 0,
+      lon: Number(lon) || 0,
+      precision: 'original',
+      asOf: '2026-12-02',
+      liveSources: [],
+      archive24hSources: [],
+    }));
+  }
+
   _populateStateDropdown() {
     const select = this._el('cctv-state-select');
     if (!select) return;
@@ -196,37 +326,58 @@ export class NigeriaElectionController {
     select.value = this._stateFilter;
   }
 
-  async loadPollingUnits(state = 'ALL') {
-    let units = [];
-    try {
-      const query = state && state !== 'ALL' ? `?state=${encodeURIComponent(state)}` : '';
-      const res = await this._fetch(`/api/election/polling-units${query}`, { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data?.pollingUnits) && data.pollingUnits.length > 0) {
-          units = data.pollingUnits;
+  async loadPollingUnits(state = 'ALL', lga = this._lgaFilter) {
+    let units = await this._getStaticPollingUnits(state, lga);
+
+    if (units.length === 0) {
+      try {
+        const params = new URLSearchParams();
+        if (state && state !== 'ALL') params.set('state', state);
+        if (lga && lga !== 'ALL') params.set('lga', lga);
+        const query = params.toString() ? `?${params.toString()}` : '';
+        const res = await this._fetch(`/api/election/polling-units${query}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.pollingUnits) && data.pollingUnits.length > 0) {
+            units = data.pollingUnits;
+          }
         }
+      } catch {
+        // Fall back to verified starter polling units when offline / unconfigured
       }
-    } catch {
-      // Fall back to verified starter polling units when offline / unconfigured
     }
 
     if (units.length === 0) {
-      units =
-        state && state !== 'ALL'
-          ? STARTER_POLLING_UNITS.filter((u) => u.state.toLowerCase() === state.toLowerCase())
-          : [...STARTER_POLLING_UNITS];
+      units = STARTER_POLLING_UNITS.filter((u) => {
+        const stateMatch = !state || state === 'ALL' || u.state.toLowerCase() === state.toLowerCase();
+        const lgaMatch = !lga || lga === 'ALL' || u.lga.toLowerCase() === lga.toLowerCase();
+        return stateMatch && lgaMatch;
+      });
     }
 
-    this._pollingUnits = units;
+    this._allUnits = units;
+    await this._applySearchFilter();
+  }
+
+  async _applySearchFilter() {
+    const needle = String(this._puSearchQuery || '').trim().toLowerCase();
+    const filtered = needle
+      ? this._allUnits.filter((u) =>
+          [u.puCode, u.name, u.ward, u.lga, u.state].some((v) =>
+            String(v || '').toLowerCase().includes(needle),
+          ),
+        )
+      : this._allUnits;
+
+    this._pollingUnits = filtered;
     this._syncPollingUnitDropdowns();
     await this._pushCamerasToCctvLayer();
 
-    const firstCode = units[0]?.puCode || '';
-    if (firstCode && !units.some((u) => u.puCode === this._selectedPuCode)) {
+    const firstCode = filtered[0]?.puCode || '';
+    if (firstCode && !filtered.some((u) => u.puCode === this._selectedPuCode)) {
       this._selectedPuCode = firstCode;
     }
-    if (this._selectedPuCode) {
+    if (this._selectedPuCode && filtered.some((u) => u.puCode === this._selectedPuCode)) {
       await this.selectPollingUnit(this._selectedPuCode, { syncCamera: false });
     }
   }
@@ -235,7 +386,7 @@ export class NigeriaElectionController {
     const socialSelect = this._el('social-pu-select');
     if (socialSelect) {
       socialSelect.innerHTML = '';
-      for (const pu of this._pollingUnits) {
+      for (const pu of this._pollingUnits.slice(0, 1500)) {
         const opt = this._doc.createElement('option');
         opt.value = pu.puCode;
         opt.textContent = `${pu.puCode} · ${pu.name} (${pu.lga})`;
@@ -247,7 +398,7 @@ export class NigeriaElectionController {
 
   async _pushCamerasToCctvLayer() {
     if (!this._cctvLayer?.setCustomCatalog) return;
-    const cameras = this._pollingUnits.map(pollingUnitToCamera);
+    const cameras = this._pollingUnits.slice(0, 1500).map(pollingUnitToCamera);
     await this._cctvLayer.setCustomCatalog(cameras);
   }
 

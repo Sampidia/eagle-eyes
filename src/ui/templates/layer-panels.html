@@ -51,13 +51,27 @@
         </div>
       </div>
       <div id="cctv-source-badge" role="status" aria-live="polite">SOURCE · UNKNOWN</div>
-      <div id="cctv-election-filters" class="cctv-controls" hidden>
-        <select id="cctv-state-select" aria-label="Filter polling units by state">
-          <option value="ALL">All States</option>
-        </select>
-        <select id="cctv-source-select" aria-label="CCTV stream source">
-          <option value="0">Source 1</option>
-        </select>
+      <div id="cctv-election-filters" class="cctv-election-filters" hidden>
+        <div class="cctv-controls cctv-election-row">
+          <select id="cctv-state-select" aria-label="Filter polling units by state">
+            <option value="ALL">All States</option>
+          </select>
+          <select id="cctv-lga-select" aria-label="Filter polling units by local government area">
+            <option value="ALL">All LGAs</option>
+          </select>
+        </div>
+        <div class="cctv-controls cctv-election-row">
+          <input
+            id="cctv-pu-search"
+            type="search"
+            placeholder="Search polling unit..."
+            aria-label="Search polling unit"
+            autocomplete="off"
+          />
+          <select id="cctv-source-select" aria-label="CCTV stream source">
+            <option value="0">Source 1</option>
+          </select>
+        </div>
       </div>
       <div id="cctv-pu-info" class="cctv-pu-info" hidden></div>
       <div id="cctv-meta">Enable CCTV to load camera intersections</div>

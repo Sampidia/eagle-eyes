@@ -67,8 +67,49 @@
 }
 
 .cctv-controls[hidden],
+.cctv-election-filters[hidden],
 body:not(.nigeria-election-mode) #cctv-election-filters {
   display: none !important;
+}
+
+.cctv-election-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cctv-election-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+#cctv-state-select,
+#cctv-lga-select,
+#cctv-source-select,
+#cctv-pu-search {
+  width: 100%;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  color: var(--text-primary);
+  padding: 6px 8px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  outline: none;
+}
+
+#cctv-pu-search::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+#cctv-state-select:focus-visible,
+#cctv-lga-select:focus-visible,
+#cctv-source-select:focus-visible,
+#cctv-pu-search:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -3px;
 }
 
 .cctv-calibration-block {

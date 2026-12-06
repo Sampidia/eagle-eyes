@@ -1,6 +1,8 @@
 const stateSelect = document.getElementById('state-select');
 const lgaSelect = document.getElementById('lga-select');
 const puSelect = document.getElementById('pu-select');
+const puSearchInput = document.getElementById('pu-search');
+const puCountEl = document.getElementById('pu-count');
 const streamForm = document.getElementById('stream-form');
 const socialForm = document.getElementById('social-form');
 const statusBox = document.getElementById('status-box');
@@ -26,6 +28,7 @@ let lgaRequestId = 0;
 let puRequestId = 0;
 let staticLgasCache = null;
 const staticPuCache = new Map();
+let currentUnits = [];
 
 function slugifyState(name) {
   return String(name || '')
@@ -138,16 +141,48 @@ async function loadLgas() {
   await loadPollingUnits();
 }
 
+function renderPollingUnitOptions() {
+  const needle = (puSearchInput?.value || '').trim().toLowerCase();
+  const filtered = needle
+    ? currentUnits.filter((u) =>
+        [u.puCode, u.name, u.ward, u.lga].some((v) =>
+          String(v || '').toLowerCase().includes(needle),
+        ),
+      )
+    : currentUnits;
+
+  if (puCountEl) {
+    puCountEl.textContent = needle
+      ? `${filtered.length} / ${currentUnits.length} matching`
+      : `${currentUnits.length} units`;
+  }
+
+  if (filtered.length === 0) {
+    puSelect.innerHTML = `<option value="">${
+      currentUnits.length === 0
+        ? 'No polling units available for this selection'
+        : 'No polling units match your search'
+    }</option>`;
+    return;
+  }
+
+  puSelect.innerHTML = filtered
+    .map((u) => `<option value="${u.puCode}">${u.puCode} · ${u.name} (${u.ward ? `${u.ward}, ` : ''}${u.lga}, ${u.state})</option>`)
+    .join('');
+}
+
 async function loadPollingUnits() {
   const reqId = ++puRequestId;
   const st = stateSelect.value;
   const lga = lgaSelect?.value || 'ALL';
+  if (puSearchInput) puSearchInput.value = '';
   const params = new URLSearchParams();
   if (st && st !== 'ALL') params.set('state', st);
   if (lga && lga !== 'ALL') params.set('lga', lga);
   const q = params.toString() ? `?${params.toString()}` : '';
 
   puSelect.innerHTML = '<option value="">Loading polling units...</option>';
+  if (puCountEl) puCountEl.textContent = '';
 
   let units = await getStaticPollingUnits(st, lga);
   if (reqId !== puRequestId) return;
@@ -174,14 +209,8 @@ async function loadPollingUnits() {
     });
   }
 
-  if (units.length === 0) {
-    puSelect.innerHTML = '<option value="">No polling units available for this selection</option>';
-    return;
-  }
-
-  puSelect.innerHTML = units
-    .map((u) => `<option value="${u.puCode}">${u.puCode} · ${u.name} (${u.ward ? `${u.ward}, ` : ''}${u.lga}, ${u.state})</option>`)
-    .join('');
+  currentUnits = units;
+  renderPollingUnitOptions();
 }
 
 document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -197,6 +226,7 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
 
 stateSelect.addEventListener('change', loadLgas);
 lgaSelect?.addEventListener('change', loadPollingUnits);
+puSearchInput?.addEventListener('input', renderPollingUnitOptions);
 
 function setSubmitting(form, isSubmitting, idleText) {
   const btn = form.querySelector('button[type="submit"]');

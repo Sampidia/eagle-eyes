@@ -684,7 +684,11 @@
               </div>
 
               <div class="field">
-                <label for="pu-select">Polling Unit</label>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <label for="pu-select">Polling Unit</label>
+                  <span id="pu-count" style="font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;"></span>
+                </div>
+                <input id="pu-search" type="search" placeholder="Search polling unit by name, ward, or code..." autocomplete="off" style="margin-bottom: 4px;" />
                 <select id="pu-select"></select>
               </div>
             </div>
