@@ -14,11 +14,9 @@
 #cctv-panel .panel-glow {
   position: absolute;
   inset: -18px;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 212, 255, 0.16) 0%,
-    transparent 65%
-  );
+  background: radial-gradient(ellipse at center,
+      rgba(0, 212, 255, 0.16) 0%,
+      transparent 65%);
   filter: blur(16px);
   opacity: 0.25;
   pointer-events: none;
@@ -55,11 +53,9 @@
 }
 
 .cctv-panel-inner::-webkit-scrollbar-thumb {
-  background: linear-gradient(
-    180deg,
-    rgba(0, 212, 255, 0.6),
-    rgba(0, 212, 255, 0.28)
-  );
+  background: linear-gradient(180deg,
+      rgba(0, 212, 255, 0.6),
+      rgba(0, 212, 255, 0.28));
   border: 1px solid rgba(0, 212, 255, 0.4);
   border-radius: 999px;
 }
@@ -227,11 +223,9 @@ body:not(.nigeria-election-mode) #cctv-election-filters {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background:
-    radial-gradient(
-      circle at 20% 20%,
+    radial-gradient(circle at 20% 20%,
       rgba(0, 244, 255, 0.09),
-      transparent 44%
-    ),
+      transparent 44%),
     linear-gradient(180deg, rgba(8, 14, 19, 0.88), rgba(4, 7, 11, 0.96));
   min-height: 150px;
   /* .cctv-panel-inner is a scrolling column flex container, so the default
@@ -246,14 +240,12 @@ body:not(.nigeria-election-mode) #cctv-election-filters {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    100deg,
-    transparent 24%,
-    rgba(0, 212, 255, 0.08) 44%,
-    rgba(170, 244, 255, 0.14) 50%,
-    rgba(0, 212, 255, 0.08) 56%,
-    transparent 76%
-  );
+  background: linear-gradient(100deg,
+      transparent 24%,
+      rgba(0, 212, 255, 0.08) 44%,
+      rgba(170, 244, 255, 0.14) 50%,
+      rgba(0, 212, 255, 0.08) 56%,
+      transparent 76%);
   transform: translateX(-100%);
   opacity: 0;
   pointer-events: none;
@@ -577,6 +569,7 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
   gap: 8px;
   min-height: 0;
   max-height: 100%;
+  max-height: 32vh;
   box-sizing: border-box;
   overflow-y: auto;
   backdrop-filter: blur(24px) saturate(1.4);
@@ -601,10 +594,12 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
 }
 
 @media (min-width: 961px) {
+
   body.nigeria-election-mode #right-context-rail #cctv-panel.collapsed,
   body.nigeria-election-mode #right-context-rail #social-panel.collapsed {
     position: relative;
     inset: auto;
+    inset: auto !important;
     width: var(--right-display-collapsed-width) !important;
     max-width: var(--right-display-collapsed-width);
     min-width: 0;
@@ -613,9 +608,7 @@ body.nigeria-election-mode #cctv-panel #cctv-auto-hop-btn {
   }
 }
 
-body.nigeria-election-mode
-  #right-context-rail.layout-exclusive
-  > :is(#cctv-panel, #social-panel).collapsed {
+body.nigeria-election-mode #right-context-rail.layout-exclusive> :is(#cctv-panel, #social-panel).collapsed {
   display: block !important;
   flex: 0 0 auto;
 }

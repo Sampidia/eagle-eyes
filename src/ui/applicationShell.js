@@ -1236,8 +1236,8 @@ export class StyleManager extends ShellFacade {
 
     if (active) {
       this.dockPanel?.('cctv-panel');
-      this.setPanelCollapsed?.('cctv-panel', false, { explicit: true });
       this.setPanelCollapsed?.('social-panel', false, { explicit: true });
+      this.setPanelCollapsed?.('cctv-panel', false, { explicit: true });
       this._locationNavigation?.setElectionLocationMode?.(true, {
         onSelectState: (stateName) =>
           this._electionController?.selectStateAndFirstPollingUnit?.(stateName),

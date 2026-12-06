@@ -563,6 +563,13 @@ export class PanelChrome {
     if (explicit && !restore)
       this._panelPosition?.onPanelCollapsed?.(panelId, nextCollapsed);
     if (
+      panelId === 'cctv-panel' &&
+      nextCollapsed &&
+      document.body?.classList?.contains('nigeria-election-mode')
+    ) {
+      this.dockPanel('cctv-panel');
+    }
+    if (
       nextCollapsed &&
       this.cockpitView?.active &&
       panelId === 'data-panel' &&

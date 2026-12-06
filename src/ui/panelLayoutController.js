@@ -200,6 +200,7 @@ export class PanelLayoutController {
     const globalContextPanel = document.getElementById('global-context-panel');
     for (const panel of [
       this._cctvPanel,
+      document.getElementById('social-panel'),
       this._weatherPanel,
       this._recentImageryPanel,
       this._streetLevelPanel,
