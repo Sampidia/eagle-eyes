@@ -3,187 +3,771 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Nigeria Election Monitoring — Volunteer Submission</title>
+    <title>Eagle Eyes — Nigeria Election Monitoring Volunteer Portal</title>
     <link rel="icon" type="image/svg+xml" href="/logo.svg?v=2" />
     <style>
       :root {
         color-scheme: dark;
-        --bg: #040a10;
-        --panel: rgba(8, 22, 34, 0.92);
-        --border: rgba(0, 212, 255, 0.28);
+        --bg: #03080e;
+        --bg-elevated: rgba(8, 20, 32, 0.88);
+        --bg-input: rgba(4, 13, 22, 0.92);
+        --border: rgba(107, 232, 255, 0.16);
+        --border-strong: rgba(107, 232, 255, 0.42);
         --accent: #6be8ff;
-        --text: #e2f5ff;
-        --muted: #8ab4c9;
+        --accent-2: #00b8e6;
+        --emerald: #34d399;
+        --text: #eef8ff;
+        --text-soft: #b8d6e6;
+        --muted: #7aa3b8;
+        --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.65);
+        --radius-lg: 20px;
+        --radius-md: 12px;
+        --radius-sm: 9px;
       }
-      * { box-sizing: border-box; }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
       body {
         margin: 0;
-        min-height: 100vh;
-        background: radial-gradient(circle at top, #0a1e2e 0%, var(--bg) 70%);
+        padding: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(1200px 600px at 10% -10%, rgba(0, 184, 230, 0.14), transparent 60%),
+          radial-gradient(900px 500px at 95% 110%, rgba(16, 185, 129, 0.08), transparent 60%),
+          var(--bg);
         color: var(--text);
-        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-        padding: 24px 16px;
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
-      .container {
-        max-width: 720px;
-        margin: 0 auto;
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 12px;
+
+      .page-shell {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         padding: 24px;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
       }
-      h1 {
-        margin: 0 0 6px;
-        font-size: 20px;
-        letter-spacing: 0.6px;
+
+      .portal-frame {
+        width: 100%;
+        max-width: 1220px;
+        min-height: 700px;
+        display: grid;
+        grid-template-columns: 1.02fr 1.15fr;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(18px);
+      }
+
+      /* --- Left Column: Premium Image Slider --- */
+      .slider-panel {
+        position: relative;
+        min-height: 480px;
+        background: #02060b;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-right: 1px solid var(--border);
+      }
+
+      .slides-track {
+        position: absolute;
+        inset: 0;
+      }
+
+      .slide {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transform: scale(1.04);
+        transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 5.5s ease-out;
+        pointer-events: none;
+      }
+
+      .slide.active {
+        opacity: 1;
+        transform: scale(1);
+        z-index: 1;
+      }
+
+      .slide img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        filter: saturate(1.06) contrast(1.04);
+      }
+
+      .slider-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background:
+          linear-gradient(180deg, rgba(3, 8, 14, 0.72) 0%, rgba(3, 8, 14, 0.14) 38%, rgba(3, 8, 14, 0.25) 62%, rgba(3, 8, 14, 0.94) 100%);
+        pointer-events: none;
+      }
+
+      .slider-top {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 24px 0;
+      }
+
+      .brand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px 8px 10px;
+        border-radius: 999px;
+        background: rgba(4, 13, 22, 0.72);
+        border: 1px solid rgba(107, 232, 255, 0.26);
+        backdrop-filter: blur(12px);
+        text-decoration: none;
+        color: var(--text);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+
+      .brand-pill img {
+        width: 20px;
+        height: 20px;
+        display: block;
+      }
+
+      .slide-counter {
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(4, 13, 22, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(12px);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.8px;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .slider-bottom {
+        position: relative;
+        z-index: 3;
+        padding: 0 26px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .slider-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
         color: var(--accent);
       }
-      p.sub {
-        margin: 0 0 20px;
-        font-size: 13px;
+
+      .slider-kicker::before {
+        content: '';
+        width: 18px;
+        height: 2px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+
+      .slider-caption h2 {
+        margin: 8px 0 6px;
+        font-size: 23px;
+        line-height: 1.25;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+        color: #ffffff;
+      }
+
+      .slider-caption p {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: rgba(226, 245, 255, 0.82);
+        max-width: 44ch;
+      }
+
+      .slider-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .slider-dots {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .slider-dot {
+        width: 24px;
+        height: 4px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.28);
+        cursor: pointer;
+        transition: width 0.3s ease, background-color 0.3s ease;
+      }
+
+      .slider-dot.active {
+        width: 40px;
+        background: var(--accent);
+      }
+
+      .slider-arrows {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .slider-arrow {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(4, 13, 22, 0.72);
+        color: var(--text);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        backdrop-filter: blur(10px);
+        transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+      }
+
+      .slider-arrow:hover {
+        border-color: var(--accent);
+        background: rgba(0, 184, 230, 0.2);
+        transform: translateY(-1px);
+      }
+
+      /* --- Right Column: Form Panel --- */
+      .form-panel {
+        padding: 34px 38px 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .portal-header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .header-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: #86efac;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+      }
+
+      .live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--emerald);
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+        animation: pulse-ring 2s infinite;
+      }
+
+      @keyframes pulse-ring {
+        0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+        70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+      }
+
+      .back-link {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: color 0.2s ease;
+      }
+
+      .back-link:hover {
+        color: var(--accent);
+      }
+
+      .portal-header h1 {
+        margin: 2px 0 0;
+        font-size: 24px;
+        line-height: 1.2;
+        font-weight: 700;
+        letter-spacing: -0.35px;
+        color: var(--text);
+      }
+
+      .portal-header p.sub {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.5;
         color: var(--muted);
       }
-      .tabs {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 18px;
-      }
-      .tab-btn {
-        flex: 1;
-        padding: 10px 12px;
-        background: rgba(0, 20, 32, 0.8);
+
+      .section-card {
+        background: rgba(3, 10, 17, 0.52);
         border: 1px solid var(--border);
-        border-radius: 8px;
+        border-radius: var(--radius-md);
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+
+      .step-num {
+        width: 19px;
+        height: 19px;
+        border-radius: 6px;
+        background: rgba(107, 232, 255, 0.14);
+        border: 1px solid rgba(107, 232, 255, 0.35);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10.5px;
+        color: var(--accent);
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--text-soft);
+      }
+
+      select,
+      input,
+      textarea {
+        width: 100%;
+        padding: 11px 13px;
+        background: var(--bg-input);
+        border: 1px solid rgba(107, 232, 255, 0.2);
+        border-radius: var(--radius-sm);
         color: var(--text);
+        font-size: 13.5px;
+        font-family: inherit;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      }
+
+      select {
+        appearance: none;
+        padding-right: 36px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236be8ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        cursor: pointer;
+      }
+
+      select:hover,
+      input:hover,
+      textarea:hover {
+        border-color: rgba(107, 232, 255, 0.38);
+      }
+
+      select:focus,
+      input:focus,
+      textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(107, 232, 255, 0.14);
+        background: rgba(5, 16, 28, 0.98);
+      }
+
+      input::placeholder,
+      textarea::placeholder {
+        color: rgba(122, 163, 184, 0.62);
+      }
+
+      textarea {
+        min-height: 92px;
+        resize: vertical;
+        line-height: 1.5;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 5px;
+        background: rgba(3, 10, 17, 0.78);
+        border: 1px solid var(--border);
+        border-radius: 11px;
+      }
+
+      .tab-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 12px;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        color: var(--muted);
         cursor: pointer;
         font-weight: 600;
         font-size: 12px;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.4px;
+        transition: all 0.2s ease;
       }
-      .tab-btn.active {
-        background: rgba(0, 212, 255, 0.2);
-        border-color: var(--accent);
-        color: var(--accent);
-      }
-      .field {
-        margin-bottom: 14px;
-      }
-      label {
-        display: block;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: var(--muted);
-        margin-bottom: 5px;
-      }
-      select, input, textarea {
-        width: 100%;
-        padding: 10px 12px;
-        background: rgba(3, 12, 20, 0.9);
-        border: 1px solid var(--border);
-        border-radius: 8px;
+
+      .tab-btn:hover {
         color: var(--text);
-        font-size: 13px;
       }
-      textarea { min-height: 90px; resize: vertical; }
-      button.submit-btn {
-        width: 100%;
-        padding: 12px;
-        background: rgba(0, 212, 255, 0.22);
-        border: 1px solid var(--accent);
-        border-radius: 8px;
+
+      .tab-btn.active {
+        background: linear-gradient(135deg, rgba(0, 184, 230, 0.22), rgba(107, 232, 255, 0.12));
+        border-color: rgba(107, 232, 255, 0.42);
         color: var(--accent);
-        font-weight: 700;
-        font-size: 13px;
-        letter-spacing: 0.8px;
-        cursor: pointer;
+        box-shadow: 0 4px 16px rgba(0, 184, 230, 0.15);
       }
-      button.submit-btn:hover { background: rgba(0, 212, 255, 0.32); }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+      }
+
+      button.submit-btn {
+        margin-top: 4px;
+        width: 100%;
+        padding: 13px 16px;
+        background: linear-gradient(135deg, #00b8e6 0%, #38bdf8 55%, #6be8ff 100%);
+        border: none;
+        border-radius: var(--radius-sm);
+        color: #03101a;
+        font-weight: 800;
+        font-size: 12.5px;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 10px 26px rgba(0, 184, 230, 0.28);
+        transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      }
+
+      button.submit-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 14px 32px rgba(0, 184, 230, 0.38);
+        filter: brightness(1.05);
+      }
+
+      button.submit-btn:active:not(:disabled) {
+        transform: translateY(0);
+      }
+
+      button.submit-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
       .status {
-        margin-top: 14px;
-        padding: 10px 12px;
-        border-radius: 8px;
+        padding: 11px 14px;
+        border-radius: var(--radius-sm);
         font-size: 13px;
+        line-height: 1.45;
         display: none;
       }
-      .status.ok { display: block; background: rgba(16, 185, 129, 0.18); border: 1px solid #34d399; color: #a7f3d0; }
-      .status.err { display: block; background: rgba(239, 68, 68, 0.18); border: 1px solid #f87171; color: #fecaca; }
-      .hidden { display: none; }
+
+      .status.ok {
+        display: block;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.5);
+        color: #a7f3d0;
+      }
+
+      .status.err {
+        display: block;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(248, 113, 113, 0.5);
+        color: #fecaca;
+      }
+
+      .portal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(107, 232, 255, 0.1);
+        font-size: 11.5px;
+        color: var(--muted);
+        flex-wrap: wrap;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 960px) {
+        .page-shell {
+          padding: 14px;
+        }
+        .portal-frame {
+          grid-template-columns: 1fr;
+          min-height: auto;
+        }
+        .slider-panel {
+          min-height: 310px;
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+        .slider-caption h2 {
+          font-size: 19px;
+        }
+        .form-panel {
+          padding: 24px 20px;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+        .slider-panel {
+          min-height: 265px;
+        }
+        .slider-caption p {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
-    <main class="container">
-      <h1>NIGERIA ELECTION MONITORING · VOLUNTEER PORTAL</h1>
-      <p class="sub">Pick a polling unit to submit a Live / 24H video source or a social media post.</p>
+    <div class="page-shell">
+      <div class="portal-frame">
+        <!-- Left: Premium Image Slider -->
+        <aside class="slider-panel" id="hero-slider" aria-label="Election Monitoring Highlights">
+          <div class="slides-track">
+            <div class="slide active">
+              <img src="/images%20(1).webp" alt="Election monitoring field coverage 1" />
+            </div>
+            <div class="slide">
+              <img src="/images%20(2).webp" alt="Election monitoring field coverage 2" />
+            </div>
+            <div class="slide">
+              <img src="/images%20(3).webp" alt="Election monitoring field coverage 3" />
+            </div>
+            <div class="slide">
+              <img src="/images.webp" alt="Election monitoring field coverage 4" />
+            </div>
+          </div>
+          <div class="slider-scrim"></div>
 
-      <div class="field">
-        <label for="state-select">State</label>
-        <select id="state-select"></select>
+          <div class="slider-top">
+            <a href="/" class="brand-pill" title="Return to Eagle Eyes Console">
+              <img src="/logo.svg?v=2" alt="Eagle Eyes" />
+              <span>Eagle Eyes · Civic Watch</span>
+            </a>
+            <span class="slide-counter" id="slider-counter">01 / 04</span>
+          </div>
+
+          <div class="slider-bottom">
+            <div class="slider-caption">
+              <span class="slider-kicker">Nigeria Election Grid</span>
+              <h2 id="slider-caption-title">Citizen-Powered Verification</h2>
+              <p id="slider-caption-desc">
+                Verified polling unit feeds and ground observations streamed directly to the Eagle Eyes command globe.
+              </p>
+            </div>
+
+            <div class="slider-controls">
+              <div class="slider-dots" role="tablist" aria-label="Slide selector">
+                <button type="button" class="slider-dot active" aria-label="Slide 1" aria-selected="true"></button>
+                <button type="button" class="slider-dot" aria-label="Slide 2" aria-selected="false"></button>
+                <button type="button" class="slider-dot" aria-label="Slide 3" aria-selected="false"></button>
+                <button type="button" class="slider-dot" aria-label="Slide 4" aria-selected="false"></button>
+              </div>
+              <div class="slider-arrows">
+                <button type="button" class="slider-arrow" id="slider-prev" aria-label="Previous slide">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <button type="button" class="slider-arrow" id="slider-next" aria-label="Next slide">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right: Volunteer Submission Form -->
+        <main class="form-panel">
+          <div>
+            <header class="portal-header">
+              <div class="header-top-row">
+                <span class="live-badge"><span class="live-dot"></span> Volunteer Portal Live</span>
+                <a href="/" class="back-link">
+                  <span>Open 3D Command Console</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"></path><path d="M7 7h10v10"></path></svg>
+                </a>
+              </div>
+              <h1>Nigeria Election Monitoring</h1>
+              <p class="sub">Select your polling unit below to submit a Live / 24H video source or verified field observation.</p>
+            </header>
+
+            <div class="section-card" style="margin-top: 18px;">
+              <div class="section-title">
+                <span class="step-num">1</span>
+                <span>Polling Unit Location</span>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label for="state-select">State</label>
+                  <select id="state-select"></select>
+                </div>
+                <div class="field">
+                  <label for="lga-select">Local Government Area (LGA)</label>
+                  <select id="lga-select"></select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="pu-select">Polling Unit</label>
+                <select id="pu-select"></select>
+              </div>
+            </div>
+
+            <div class="section-card" style="margin-top: 14px;">
+              <div class="section-title">
+                <span class="step-num">2</span>
+                <span>Submission Channel</span>
+              </div>
+
+              <div class="tabs">
+                <button type="button" class="tab-btn active" data-tab="stream">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                  <span>CCTV STREAM (LIVE / 24H)</span>
+                </button>
+                <button type="button" class="tab-btn" data-tab="social">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                  <span>SOCIAL MEDIA POST</span>
+                </button>
+              </div>
+
+              <form id="stream-form">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="stream-mode">Stream Type</label>
+                    <select id="stream-mode">
+                      <option value="live">Live Stream (YouTube / HLS)</option>
+                      <option value="24h">24H Recorded Archive (MP4)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="stream-author">Volunteer Handle (Optional)</label>
+                    <input id="stream-author" type="text" placeholder="@observer_ondo" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="stream-url">Video / Stream URL</label>
+                  <input id="stream-url" type="url" required placeholder="https://www.youtube.com/watch?v=... or https://.../stream.m3u8" />
+                </div>
+                <button type="submit" class="submit-btn">SUBMIT STREAM SOURCE</button>
+              </form>
+
+              <form id="social-form" class="hidden">
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="social-platform">Platform</label>
+                    <select id="social-platform">
+                      <option value="X / Twitter">X / Twitter</option>
+                      <option value="Facebook">Facebook</option>
+                      <option value="Instagram">Instagram</option>
+                      <option value="TikTok">TikTok</option>
+                      <option value="Citizen Report">Direct Citizen Report</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="social-author">Author / Handle</label>
+                    <input id="social-author" type="text" placeholder="@citizen_reporter" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="social-url">Post URL (Optional)</label>
+                  <input id="social-url" type="url" placeholder="https://x.com/..." />
+                </div>
+                <div class="field">
+                  <label for="social-content">Observation / Report</label>
+                  <textarea id="social-content" required placeholder="Describe what is happening at this polling unit..."></textarea>
+                </div>
+                <button type="submit" class="submit-btn">SUBMIT SOCIAL REPORT</button>
+              </form>
+            </div>
+
+            <div id="status-box" class="status" role="status" aria-live="polite" style="margin-top: 14px;"></div>
+          </div>
+
+          <footer class="portal-footer">
+            <span>All submissions are tagged to the selected INEC Polling Unit code.</span>
+            <span>Eagle Eyes Election Telemetry</span>
+          </footer>
+        </main>
       </div>
-      <div class="field">
-        <label for="lga-select">Local Government Area (LGA)</label>
-        <select id="lga-select"></select>
-      </div>
-      <div class="field">
-        <label for="pu-select">Polling Unit</label>
-        <select id="pu-select"></select>
-      </div>
-
-      <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="stream">CCTV STREAM (LIVE / 24H)</button>
-        <button type="button" class="tab-btn" data-tab="social">SOCIAL MEDIA POST</button>
-      </div>
-
-      <form id="stream-form">
-        <div class="field">
-          <label for="stream-mode">Stream Type</label>
-          <select id="stream-mode">
-            <option value="live">Live Stream (YouTube Live / HLS / External)</option>
-            <option value="24h">24H Recorded Archive (MP4 / Video Link)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="stream-url">Video / Stream URL</label>
-          <input id="stream-url" type="url" required placeholder="https://www.youtube.com/watch?v=... or https://.../stream.m3u8" />
-        </div>
-        <div class="field">
-          <label for="stream-author">Volunteer Name / Handle (Optional)</label>
-          <input id="stream-author" type="text" placeholder="@observer_ondo" />
-        </div>
-        <button type="submit" class="submit-btn">SUBMIT STREAM SOURCE</button>
-      </form>
-
-      <form id="social-form" class="hidden">
-        <div class="field">
-          <label for="social-platform">Platform</label>
-          <select id="social-platform">
-            <option value="X / Twitter">X / Twitter</option>
-            <option value="Facebook">Facebook</option>
-            <option value="Instagram">Instagram</option>
-            <option value="TikTok">TikTok</option>
-            <option value="Citizen Report">Direct Citizen Report</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="social-url">Post URL (Optional)</label>
-          <input id="social-url" type="url" placeholder="https://x.com/..." />
-        </div>
-        <div class="field">
-          <label for="social-author">Author / Handle</label>
-          <input id="social-author" type="text" placeholder="@citizen_reporter" />
-        </div>
-        <div class="field">
-          <label for="social-content">Observation / Report</label>
-          <textarea id="social-content" required placeholder="Describe what is happening at this polling unit..."></textarea>
-        </div>
-        <button type="submit" class="submit-btn">SUBMIT SOCIAL REPORT</button>
-      </form>
-
-      <div id="status-box" class="status" role="status" aria-live="polite"></div>
-    </main>
+    </div>
 
     <script type="module" src="/volunteer.js"></script>
   </body>
 </html>
-

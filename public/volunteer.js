@@ -22,6 +22,9 @@ const FALLBACK_UNITS = [
   { puCode: '28/13/08/001', name: 'Isero Grammar School, Odigbo', lga: 'Odigbo', state: 'Ondo' },
 ];
 
+let lgaRequestId = 0;
+let puRequestId = 0;
+
 stateSelect.innerHTML = STATES
   .map((s) => `<option value="${s}">${s === 'ALL' ? 'All States' : s}</option>`)
   .join('');
@@ -32,13 +35,22 @@ function showStatus(msg, ok = true) {
   statusBox.className = `status ${ok ? 'ok' : 'err'}`;
 }
 
+function clearStatus() {
+  statusBox.textContent = '';
+  statusBox.className = 'status';
+}
+
 async function loadLgas() {
+  const reqId = ++lgaRequestId;
   const st = stateSelect.value;
+
   if (!st || st === 'ALL') {
     lgaSelect.innerHTML = '<option value="ALL">All LGAs</option>';
-    await loadLgas();
+    await loadPollingUnits();
     return;
   }
+
+  lgaSelect.innerHTML = '<option value="ALL">Loading LGAs...</option>';
   let lgas = [];
   try {
     const res = await fetch(`/api/election/lgas?state=${encodeURIComponent(st)}`);
@@ -49,25 +61,37 @@ async function loadLgas() {
   } catch {
     // Fall back to local starter LGAs
   }
+
+  if (reqId !== lgaRequestId) return;
+
   if (lgas.length === 0) {
     lgas = [...new Set(
       FALLBACK_UNITS.filter((u) => u.state.toLowerCase() === st.toLowerCase()).map((u) => u.lga),
     )];
   }
+
   lgaSelect.innerHTML =
     '<option value="ALL">All LGAs in State</option>' +
     lgas.map((l) => `<option value="${l}">${l}</option>`).join('');
-  if (lgas.length > 0) lgaSelect.value = lgas[0];
-  await loadLgas();
+
+  if (lgas.length > 0) {
+    lgaSelect.value = lgas[0];
+  }
+
+  await loadPollingUnits();
 }
 
 async function loadPollingUnits() {
+  const reqId = ++puRequestId;
   const st = stateSelect.value;
   const lga = lgaSelect?.value || 'ALL';
   const params = new URLSearchParams();
   if (st && st !== 'ALL') params.set('state', st);
   if (lga && lga !== 'ALL') params.set('lga', lga);
   const q = params.toString() ? `?${params.toString()}` : '';
+
+  puSelect.innerHTML = '<option value="">Loading polling units...</option>';
+
   let units = [];
   try {
     const res = await fetch(`/api/election/polling-units${q}`);
@@ -78,11 +102,22 @@ async function loadPollingUnits() {
   } catch {
     // Fall back to local starter units if offline
   }
+
+  if (reqId !== puRequestId) return;
+
   if (units.length === 0) {
-    units = st && st !== 'ALL'
-      ? FALLBACK_UNITS.filter((u) => u.state.toLowerCase() === st.toLowerCase())
-      : FALLBACK_UNITS;
+    units = FALLBACK_UNITS.filter((u) => {
+      const stateMatch = !st || st === 'ALL' || u.state.toLowerCase() === st.toLowerCase();
+      const lgaMatch = !lga || lga === 'ALL' || u.lga.toLowerCase() === lga.toLowerCase();
+      return stateMatch && lgaMatch;
+    });
   }
+
+  if (units.length === 0) {
+    puSelect.innerHTML = '<option value="">No polling units available for this selection</option>';
+    return;
+  }
+
   puSelect.innerHTML = units
     .map((u) => `<option value="${u.puCode}">${u.puCode} · ${u.name} (${u.ward ? `${u.ward}, ` : ''}${u.lga}, ${u.state})</option>`)
     .join('');
@@ -95,14 +130,27 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
     const tab = btn.dataset.tab;
     streamForm.classList.toggle('hidden', tab !== 'stream');
     socialForm.classList.toggle('hidden', tab !== 'social');
+    clearStatus();
   });
 });
 
 stateSelect.addEventListener('change', loadLgas);
 lgaSelect?.addEventListener('change', loadPollingUnits);
 
+function setSubmitting(form, isSubmitting, idleText) {
+  const btn = form.querySelector('button[type="submit"]');
+  if (!btn) return;
+  btn.disabled = isSubmitting;
+  btn.textContent = isSubmitting ? 'SUBMITTING...' : idleText;
+}
+
 streamForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!puSelect.value) {
+    showStatus('Please select a valid polling unit first.', false);
+    return;
+  }
+  setSubmitting(streamForm, true, 'SUBMIT STREAM SOURCE');
   try {
     const res = await fetch('/api/election/sources', {
       method: 'POST',
@@ -125,11 +173,18 @@ streamForm.addEventListener('submit', async (e) => {
     }
   } catch {
     showStatus('Network error submitting stream source.', false);
+  } finally {
+    setSubmitting(streamForm, false, 'SUBMIT STREAM SOURCE');
   }
 });
 
 socialForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!puSelect.value) {
+    showStatus('Please select a valid polling unit first.', false);
+    return;
+  }
+  setSubmitting(socialForm, true, 'SUBMIT SOCIAL REPORT');
   try {
     const res = await fetch('/api/election/social', {
       method: 'POST',
@@ -153,8 +208,100 @@ socialForm.addEventListener('submit', async (e) => {
     }
   } catch {
     showStatus('Network error submitting social post.', false);
+  } finally {
+    setSubmitting(socialForm, false, 'SUBMIT SOCIAL REPORT');
   }
 });
 
-loadLgas();
+/* --- Hero Image Slider --- */
+function initSlider() {
+  const slider = document.getElementById('hero-slider');
+  if (!slider) return;
 
+  const slides = Array.from(slider.querySelectorAll('.slide'));
+  const dots = Array.from(slider.querySelectorAll('.slider-dot'));
+  const prevBtn = document.getElementById('slider-prev');
+  const nextBtn = document.getElementById('slider-next');
+  const counterEl = document.getElementById('slider-counter');
+  const captionTitle = document.getElementById('slider-caption-title');
+  const captionDesc = document.getElementById('slider-caption-desc');
+
+  const captions = [
+    {
+      title: 'Citizen-Powered Verification',
+      desc: 'Verified polling unit feeds and ground observations streamed directly to the Eagle Eyes command globe.',
+    },
+    {
+      title: 'Transparent Field Coverage',
+      desc: 'Every local government area and ward mapped with live video archives and timestamped citizen reports.',
+    },
+    {
+      title: 'Real-Time Situational Awareness',
+      desc: 'Connect on-the-ground mobile streams, CCTV feeds, and social intelligence in under 30 seconds.',
+    },
+    {
+      title: 'Independent Civic Oversight',
+      desc: 'Empowering observers across all 36 states and FCT Abuja with open, verifiable election telemetry.',
+    },
+  ];
+
+  let current = 0;
+  let timer = null;
+  const INTERVAL_MS = 5000;
+
+  function goTo(index) {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    dots.forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+      d.setAttribute('aria-selected', i === current ? 'true' : 'false');
+    });
+    if (counterEl) {
+      counterEl.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+    }
+    if (captionTitle && captions[current]) {
+      captionTitle.textContent = captions[current].title;
+    }
+    if (captionDesc && captions[current]) {
+      captionDesc.textContent = captions[current].desc;
+    }
+  }
+
+  function startAuto() {
+    stopAuto();
+    timer = window.setInterval(() => goTo(current + 1), INTERVAL_MS);
+  }
+
+  function stopAuto() {
+    if (timer !== null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  prevBtn?.addEventListener('click', () => {
+    goTo(current - 1);
+    startAuto();
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    goTo(current + 1);
+    startAuto();
+  });
+
+  dots.forEach((dot, idx) => {
+    dot.addEventListener('click', () => {
+      goTo(idx);
+      startAuto();
+    });
+  });
+
+  slider.addEventListener('mouseenter', stopAuto);
+  slider.addEventListener('mouseleave', startAuto);
+
+  goTo(0);
+  startAuto();
+}
+
+initSlider();
+loadLgas();
