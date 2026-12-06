@@ -25,6 +25,14 @@ const FALLBACK_UNITS = [
 let lgaRequestId = 0;
 let puRequestId = 0;
 let staticLgasCache = null;
+const staticPuCache = new Map();
+
+function slugifyState(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 async function getStaticLgas(stateName) {
   if (!staticLgasCache) {
@@ -38,6 +46,36 @@ async function getStaticLgas(stateName) {
     }
   }
   return Array.isArray(staticLgasCache?.[stateName]) ? staticLgasCache[stateName] : [];
+}
+
+async function getStaticPollingUnits(stateName, lgaName) {
+  if (!stateName || stateName === 'ALL') return [];
+  const slug = slugifyState(stateName);
+  if (!staticPuCache.has(slug)) {
+    try {
+      const res = await fetch(`/data/pu/${slug}.json`);
+      if (res.ok) {
+        const rows = await res.json();
+        staticPuCache.set(slug, Array.isArray(rows) ? rows : []);
+      } else {
+        staticPuCache.set(slug, []);
+      }
+    } catch {
+      staticPuCache.set(slug, []);
+    }
+  }
+  const rows = staticPuCache.get(slug) || [];
+  const targetLga = lgaName && lgaName !== 'ALL' ? lgaName.toLowerCase() : '';
+  const filtered = targetLga
+    ? rows.filter((r) => String(r[3] || '').toLowerCase() === targetLga)
+    : rows;
+  return filtered.map(([puCode, name, ward, lga]) => ({
+    puCode,
+    name,
+    ward,
+    lga,
+    state: stateName,
+  }));
 }
 
 stateSelect.innerHTML = STATES
@@ -66,22 +104,21 @@ async function loadLgas() {
   }
 
   lgaSelect.innerHTML = '<option value="ALL">Loading LGAs...</option>';
-  let lgas = [];
-  try {
-    const res = await fetch(`/api/election/lgas?state=${encodeURIComponent(st)}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data?.lgas)) lgas = data.lgas;
-    }
-  } catch {
-    // Fall back to local starter LGAs
-  }
-
+  let lgas = await getStaticLgas(st);
   if (reqId !== lgaRequestId) return;
 
   if (lgas.length === 0) {
-    lgas = await getStaticLgas(st);
+    try {
+      const res = await fetch(`/api/election/lgas?state=${encodeURIComponent(st)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.lgas)) lgas = data.lgas;
+      }
+    } catch {
+      // Fall back to local starter LGAs
+    }
   }
+
   if (reqId !== lgaRequestId) return;
 
   if (lgas.length === 0) {
@@ -112,15 +149,19 @@ async function loadPollingUnits() {
 
   puSelect.innerHTML = '<option value="">Loading polling units...</option>';
 
-  let units = [];
-  try {
-    const res = await fetch(`/api/election/polling-units${q}`);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data?.pollingUnits)) units = data.pollingUnits;
+  let units = await getStaticPollingUnits(st, lga);
+  if (reqId !== puRequestId) return;
+
+  if (units.length === 0) {
+    try {
+      const res = await fetch(`/api/election/polling-units${q}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.pollingUnits)) units = data.pollingUnits;
+      }
+    } catch {
+      // Fall back to local starter units if offline
     }
-  } catch {
-    // Fall back to local starter units if offline
   }
 
   if (reqId !== puRequestId) return;
