@@ -92,7 +92,7 @@ export const FIRST_RUN_MISSIONS = Object.freeze({
   'nigeria-election': Object.freeze({
     kind: 'election',
     layerIds: Object.freeze(['cctv']),
-    mapStack: 'bing-labels',
+    mapStack: 'photoreal',
     busyText: 'Loading Nigeria Election Monitoring…',
   }),
   contacts: Object.freeze({

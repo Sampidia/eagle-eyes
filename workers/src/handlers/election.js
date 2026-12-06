@@ -1,9 +1,9 @@
 import { STARTER_POLLING_UNITS } from '../../../src/data/nigeriaPollingUnits.js';
 
-function jsonResponse(data, status = 200) {
+function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
   });
 }
 
@@ -64,15 +64,20 @@ export async function handleElection(request, env) {
   // 1c. GET /api/election/search?q=...
   if (path === '/api/election/search' && request.method === 'GET') {
     const q = url.searchParams.get('q')?.trim() || '';
-    if (!q) return jsonResponse({ pollingUnits: [] });
-    const like = `%${q}%`;
+    if (q.length < 2) return jsonResponse({ pollingUnits: [] });
     let units = [];
     if (env.DB) {
-      const { results } = await env.DB.prepare(
-        `SELECT * FROM polling_units
-         WHERE pu_code LIKE ? OR lower(name) LIKE lower(?) OR lower(ward) LIKE lower(?) OR lower(lga) LIKE lower(?) OR lower(state) LIKE lower(?)
-         ORDER BY pu_code LIMIT 25`
-      ).bind(like, like, like, like, like).all();
+      const isPuCodePrefix = /^\d{2}(\/\d{0,3})*$/.test(q);
+      const stmt = isPuCodePrefix
+        ? env.DB.prepare(
+            'SELECT * FROM polling_units WHERE pu_code LIKE ? ORDER BY pu_code LIMIT 25',
+          ).bind(`${q}%`)
+        : env.DB.prepare(
+            `SELECT * FROM polling_units
+             WHERE pu_code LIKE ? OR lower(name) LIKE lower(?) OR lower(ward) LIKE lower(?) OR lower(lga) LIKE lower(?) OR lower(state) LIKE lower(?)
+             ORDER BY pu_code LIMIT 25`,
+          ).bind(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
+      const { results } = await stmt.all();
       units = (results || []).map((u) => ({
         puCode: u.pu_code,
         name: u.name,
@@ -94,7 +99,7 @@ export async function handleElection(request, env) {
         ),
       ).slice(0, 25);
     }
-    return jsonResponse({ pollingUnits: units });
+    return jsonResponse({ pollingUnits: units }, 200, { 'Cache-Control': 'public, max-age=120' });
   }
 
   // 1a. GET /api/election/lgas?state=...
@@ -119,7 +124,7 @@ export async function handleElection(request, env) {
           .map((u) => u.lga),
       )].sort();
     }
-    return jsonResponse({ lgas });
+    return jsonResponse({ lgas }, 200, { 'Cache-Control': 'public, max-age=3600' });
   }
 
   // 1b. GET /api/election/polling-units?state=...&lga=...
@@ -161,10 +166,20 @@ export async function handleElection(request, env) {
         }));
       }
 
-      const { results: allSources } = await env.DB.prepare(
-        'SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources ORDER BY source_number ASC'
-      ).all();
-      for (const s of allSources || []) {
+      let allSources = [];
+      if (baseUnits.length > 0 && baseUnits.length <= 80) {
+        const placeholders = baseUnits.map(() => '?').join(', ');
+        const res = await env.DB.prepare(
+          `SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources WHERE pu_code IN (${placeholders}) ORDER BY source_number ASC`,
+        ).bind(...baseUnits.map((u) => u.puCode)).all();
+        allSources = res.results || [];
+      } else {
+        const res = await env.DB.prepare(
+          'SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources ORDER BY source_number ASC LIMIT 500',
+        ).all();
+        allSources = res.results || [];
+      }
+      for (const s of allSources) {
         if (!byPu.has(s.pu_code)) byPu.set(s.pu_code, { live: [], h24: [] });
         const bucket = byPu.get(s.pu_code);
         const item = {
@@ -197,7 +212,7 @@ export async function handleElection(request, env) {
           archive24hSources: dbSources ? dbSources.h24 : [...(u.archive24hSources || []), ...mem.h24],
         };
       }),
-    });
+    }, 200, { 'Cache-Control': 'public, max-age=60' });
   }
 
   // 2. POST /api/election/sources — volunteer submits live or 24h link (auto-assigns Source 1, 2, ...)

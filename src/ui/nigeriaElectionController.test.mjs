@@ -11,7 +11,7 @@ import { runFirstRunChoice, FIRST_RUN_MISSIONS } from '../firstRunExperience.js'
 test('Nigeria Election Monitoring is the first option in FIRST_RUN_MISSIONS', () => {
   const keys = Object.keys(FIRST_RUN_MISSIONS);
   assert.equal(keys[0], 'nigeria-election');
-  assert.equal(FIRST_RUN_MISSIONS['nigeria-election'].mapStack, 'bing-labels');
+  assert.equal(FIRST_RUN_MISSIONS['nigeria-election'].mapStack, 'photoreal');
 });
 
 test('runFirstRunChoice("nigeria-election") invokes enterNigeriaElectionMode', async () => {
@@ -26,7 +26,7 @@ test('runFirstRunChoice("nigeria-election") invokes enterNigeriaElectionMode', a
     },
   });
   assert.equal(outcome.ok, true);
-  assert.equal(entered?.mapStack, 'bing-labels');
+  assert.equal(entered?.mapStack, 'photoreal');
 });
 
 test('NIGERIA_STATES contains all 37 entries (36 states + FCT Abuja)', () => {

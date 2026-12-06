@@ -177,21 +177,27 @@ export class NigeriaElectionController {
   async searchAndFocusPollingUnit(query) {
     const q = String(query || '').trim();
     if (!q) return null;
-    let matches = [];
-    try {
-      const res = await this._fetch(
-        `/api/election/search?q=${encodeURIComponent(q)}`,
-        { cache: 'no-store' },
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data?.pollingUnits)) matches = data.pollingUnits;
+    const needle = q.toLowerCase();
+    let matches = (this._allUnits || []).filter((u) =>
+      [u.puCode, u.name, u.ward, u.lga, u.state].some((v) =>
+        String(v || '').toLowerCase().includes(needle),
+      ),
+    );
+    if (matches.length === 0) {
+      try {
+        const res = await this._fetch(
+          `/api/election/search?q=${encodeURIComponent(q)}`,
+          { cache: 'no-store' },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.pollingUnits)) matches = data.pollingUnits;
+        }
+      } catch {
+        // Fallback to local polling units search
       }
-    } catch {
-      // Fallback to local polling units search
     }
     if (matches.length === 0) {
-      const needle = q.toLowerCase();
       matches = STARTER_POLLING_UNITS.filter((u) =>
         [u.puCode, u.name, u.ward, u.lga, u.state].some((v) =>
           String(v || '').toLowerCase().includes(needle),
