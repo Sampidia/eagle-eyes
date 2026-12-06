@@ -11,6 +11,25 @@ function jsonResponse(data, status = 200) {
 const memSources = new Map();
 const memSocial = new Map();
 
+const CANONICAL_STATES = new Map([
+  ['abia', 'Abia'], ['adamawa', 'Adamawa'], ['akwa ibom', 'Akwa Ibom'], ['anambra', 'Anambra'],
+  ['bauchi', 'Bauchi'], ['bayelsa', 'Bayelsa'], ['benue', 'Benue'], ['borno', 'Borno'],
+  ['cross river', 'Cross River'], ['delta', 'Delta'], ['ebonyi', 'Ebonyi'], ['edo', 'Edo'],
+  ['ekiti', 'Ekiti'], ['enugu', 'Enugu'], ['fct abuja', 'FCT Abuja'], ['abuja', 'FCT Abuja'],
+  ['fct', 'FCT Abuja'], ['gombe', 'Gombe'], ['imo', 'Imo'], ['jigawa', 'Jigawa'],
+  ['kaduna', 'Kaduna'], ['kano', 'Kano'], ['katsina', 'Katsina'], ['kebbi', 'Kebbi'],
+  ['kogi', 'Kogi'], ['kwara', 'Kwara'], ['lagos', 'Lagos'], ['nasarawa', 'Nasarawa'],
+  ['niger', 'Niger'], ['ogun', 'Ogun'], ['ondo', 'Ondo'], ['osun', 'Osun'],
+  ['oyo', 'Oyo'], ['plateau', 'Plateau'], ['rivers', 'Rivers'], ['sokoto', 'Sokoto'],
+  ['taraba', 'Taraba'], ['yobe', 'Yobe'], ['zamfara', 'Zamfara'],
+]);
+
+function normalizeState(raw) {
+  const s = String(raw || '').trim();
+  if (!s || s.toUpperCase() === 'ALL') return '';
+  return CANONICAL_STATES.get(s.toLowerCase()) || s;
+}
+
 function detectPlatform(rawUrl) {
   const u = String(rawUrl || '').toLowerCase();
   if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
@@ -80,18 +99,23 @@ export async function handleElection(request, env) {
 
   // 1a. GET /api/election/lgas?state=...
   if (path === '/api/election/lgas' && request.method === 'GET') {
-    const state = url.searchParams.get('state')?.trim() || '';
+    const rawState = url.searchParams.get('state')?.trim() || '';
+    const state = normalizeState(rawState);
     let lgas = [];
-    if (env.DB && state && state !== 'ALL') {
-      const { results } = await env.DB.prepare(
-        'SELECT DISTINCT lga FROM polling_units WHERE lower(state) = lower(?) ORDER BY lga ASC'
-      ).bind(state).all();
-      lgas = (results || []).map((r) => r.lga).filter(Boolean);
+    if (env.DB && state) {
+      try {
+        const { results } = await env.DB.prepare(
+          'SELECT DISTINCT lga FROM polling_units WHERE state = ? ORDER BY lga ASC'
+        ).bind(state).all();
+        lgas = (results || []).map((r) => r.lga).filter(Boolean);
+      } catch {
+        lgas = [];
+      }
     }
     if (lgas.length === 0) {
       lgas = [...new Set(
         STARTER_POLLING_UNITS
-          .filter((u) => !state || state === 'ALL' || u.state.toLowerCase() === state.toLowerCase())
+          .filter((u) => !state || u.state.toLowerCase() === state.toLowerCase())
           .map((u) => u.lga),
       )].sort();
     }
@@ -100,20 +124,22 @@ export async function handleElection(request, env) {
 
   // 1b. GET /api/election/polling-units?state=...&lga=...
   if (path === '/api/election/polling-units' && request.method === 'GET') {
-    const state = url.searchParams.get('state')?.trim() || '';
+    const rawState = url.searchParams.get('state')?.trim() || '';
+    const state = normalizeState(rawState);
     const lga = url.searchParams.get('lga')?.trim() || '';
+    const hasLga = Boolean(lga && lga.toUpperCase() !== 'ALL');
     let baseUnits = [];
     const byPu = new Map();
 
     if (env.DB) {
       let stmt;
-      if (state && state !== 'ALL' && lga && lga !== 'ALL') {
+      if (state && hasLga) {
         stmt = env.DB.prepare(
-          'SELECT * FROM polling_units WHERE lower(state) = lower(?) AND lower(lga) = lower(?) ORDER BY pu_code'
-        ).bind(state, lga);
-      } else if (state && state !== 'ALL') {
+          'SELECT * FROM polling_units WHERE state = ? AND lga IN (?, ?) ORDER BY pu_code'
+        ).bind(state, lga, lga.toUpperCase());
+      } else if (state) {
         stmt = env.DB.prepare(
-          'SELECT * FROM polling_units WHERE lower(state) = lower(?) ORDER BY pu_code LIMIT 2000'
+          'SELECT * FROM polling_units WHERE state = ? ORDER BY pu_code LIMIT 2000'
         ).bind(state);
       } else {
         stmt = env.DB.prepare('SELECT * FROM polling_units ORDER BY pu_code LIMIT 500');
@@ -154,9 +180,11 @@ export async function handleElection(request, env) {
     }
 
     if (baseUnits.length === 0) {
-      baseUnits = state && state !== 'ALL'
-        ? STARTER_POLLING_UNITS.filter((u) => u.state.toLowerCase() === state.toLowerCase())
-        : STARTER_POLLING_UNITS;
+      baseUnits = STARTER_POLLING_UNITS.filter((u) => {
+        const stateMatch = !state || u.state.toLowerCase() === state.toLowerCase();
+        const lgaMatch = !hasLga || u.lga.toLowerCase() === lga.toLowerCase();
+        return stateMatch && lgaMatch;
+      });
     }
 
     return jsonResponse({

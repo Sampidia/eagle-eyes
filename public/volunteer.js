@@ -24,6 +24,21 @@ const FALLBACK_UNITS = [
 
 let lgaRequestId = 0;
 let puRequestId = 0;
+let staticLgasCache = null;
+
+async function getStaticLgas(stateName) {
+  if (!staticLgasCache) {
+    try {
+      const res = await fetch('/data/inec-lgas.json');
+      if (res.ok) {
+        staticLgasCache = await res.json();
+      }
+    } catch {
+      staticLgasCache = {};
+    }
+  }
+  return Array.isArray(staticLgasCache?.[stateName]) ? staticLgasCache[stateName] : [];
+}
 
 stateSelect.innerHTML = STATES
   .map((s) => `<option value="${s}">${s === 'ALL' ? 'All States' : s}</option>`)
@@ -62,6 +77,11 @@ async function loadLgas() {
     // Fall back to local starter LGAs
   }
 
+  if (reqId !== lgaRequestId) return;
+
+  if (lgas.length === 0) {
+    lgas = await getStaticLgas(st);
+  }
   if (reqId !== lgaRequestId) return;
 
   if (lgas.length === 0) {
