@@ -26,6 +26,7 @@ const COCKPIT_ENTRY_COLLAPSE_PANEL_IDS = Object.freeze([
   'data-panel',
   'cctv-panel',
   'social-panel',
+  'sponsors-panel',
   'weather-panel',
   'recent-imagery-panel',
   'street-level-panel',

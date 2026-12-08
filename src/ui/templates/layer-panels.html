@@ -229,4 +229,87 @@
     </div>
   </div>
 
+  <!-- Nigeria Election Monitoring Sponsors Panel -->
+  <div id="sponsors-panel" class="panel-collapsible" data-panel-id="sponsors-panel" hidden>
+    <div class="panel-glow"></div>
+    <div class="sponsors-panel-inner" data-rail-scroller>
+      <div class="panel-header">
+        <span class="panel-title">SPONSORS</span>
+        <span class="panel-divider"></span>
+        <button class="panel-collapse-btn" data-collapse-target="sponsors-panel" type="button" title="Collapse panel">−</button>
+      </div>
+      <div class="cyber-panel-body" data-rail-scroller>
+        <div id="sponsors-slider" class="sponsors-slider" aria-roledescription="carousel" aria-label="Election Monitoring Sponsors">
+          <div id="sponsors-slider-stage" class="sponsors-slider-stage">
+            <div class="sponsors-empty">No brand sponsors yet. Be the first to support!</div>
+          </div>
+          <div id="sponsors-slider-controls" class="sponsors-slider-controls" hidden>
+            <button id="sponsors-slider-prev" class="sponsors-slider-nav" type="button" aria-label="Previous sponsor">◀</button>
+            <div id="sponsors-slider-dots" class="sponsors-slider-dots" role="tablist" aria-label="Sponsor slides"></div>
+            <button id="sponsors-slider-next" class="sponsors-slider-nav" type="button" aria-label="Next sponsor">▶</button>
+          </div>
+        </div>
+        <button id="sponsors-donate-btn" class="sponsors-donate-btn" type="button">DONATE</button>
+      </div>
+    </div>
+  </div>
+
+  </div>
+
+  <!-- Sponsors Donate Modal -->
+  <div id="sponsors-donate-modal" class="sponsors-donate-modal" role="dialog" aria-modal="true" aria-labelledby="sponsors-donate-title" hidden>
+    <div id="sponsors-donate-backdrop" class="sponsors-donate-backdrop"></div>
+    <div class="sponsors-donate-dialog">
+      <div class="sponsors-donate-header">
+        <h3 id="sponsors-donate-title">SUPPORT ELECTION MONITORING</h3>
+        <button id="sponsors-donate-close" class="sponsors-donate-close" type="button" aria-label="Close donate dialog">×</button>
+      </div>
+      <form id="sponsors-donate-form" class="sponsors-donate-form" novalidate>
+        <label class="sponsors-field">
+          <span>Email <small>*</small></span>
+          <input id="sponsors-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+        </label>
+        <label class="sponsors-field">
+          <span>Name</span>
+          <input id="sponsors-name" type="text" placeholder="Your name or organization" autocomplete="name" />
+        </label>
+        <fieldset class="sponsors-radio-group">
+          <legend>Sponsorship Type</legend>
+          <label class="sponsors-radio-option">
+            <input type="radio" name="sponsor-type" value="anonymous" checked />
+            <span>Anonymous</span>
+          </label>
+          <label class="sponsors-radio-option">
+            <input type="radio" name="sponsor-type" value="brand" />
+            <span>Brand Sponsorship</span>
+          </label>
+        </fieldset>
+        <div id="sponsors-brand-upload-section" class="sponsors-brand-upload-section" hidden>
+          <label class="sponsors-field">
+            <span>Brand Image / Logo <small>*</small></span>
+            <input id="sponsors-brand-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" />
+          </label>
+          <div id="sponsors-brand-preview-wrap" class="sponsors-brand-preview-wrap" hidden>
+            <img id="sponsors-brand-preview" alt="Brand logo preview" />
+            <span id="sponsors-brand-upload-status" class="sponsors-brand-upload-status"></span>
+          </div>
+        </div>
+        <label class="sponsors-field">
+          <span>Amount (<span id="sponsors-amount-currency-hint">NGN for Paystack / USD for Crypto</span>) <small>*</small></span>
+          <input id="sponsors-amount" type="number" min="1" step="any" required placeholder="e.g. 5000 (NGN) or 10 (USD)" />
+        </label>
+        <div class="sponsors-gateway-actions">
+          <button id="sponsors-paystack-btn" class="sponsors-gateway-btn sponsors-paystack-btn" type="button">
+            Donate Now · Paystack (NGN)
+          </button>
+          <button id="sponsors-nowpayments-btn" class="sponsors-gateway-btn sponsors-nowpayments-btn" type="button">
+            Donate Now · Crypto (NOWPayments USD)
+          </button>
+        </div>
+        <div id="sponsors-donate-status" class="sponsors-donate-status" role="status" aria-live="polite" hidden></div>
+        <button id="sponsors-verify-btn" class="sponsors-verify-btn" type="button" hidden>
+          Verify Payment Status
+        </button>
+      </form>
+    </div>
   </div>

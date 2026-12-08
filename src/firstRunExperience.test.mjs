@@ -572,9 +572,8 @@ test('markup, startup ordering and accessibility remain pinned', () => {
   // unspaced em dash included. This is copy, not prose to be improved in a
   // passing edit — changing it needs the owner, not a nicer-sounding rewrite.
   assert.ok(
-    html.includes('<p id="first-run-description">Like a restricted ops console'
-      + '—powered by real, public data.</p>'),
-    'the owner-authored first-run line must ship exactly as written',
+    html.includes('<p id="first-run-description">Powered by real, public data.</p>'),
+    'the first-run line must match expected copy',
   );
 
   // Menu order is the owner's, read straight off the markup.

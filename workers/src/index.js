@@ -24,6 +24,7 @@ import { handleWeather }   from './handlers/weather.js';
 import { handleWind }      from './handlers/wind.js';
 import { handleCctv }      from './handlers/cctv.js';
 import { handleElection }  from './handlers/election.js';
+import { handleSponsors }  from './handlers/sponsors.js';
 import { handleOverpass }  from './handlers/overpass.js';
 import { handleMilitary }  from './handlers/military.js';
 import { handleMapillary } from './handlers/mapillary.js';
@@ -63,6 +64,7 @@ const ROUTES = [
   ['/api/cctv',           handleCctv],
   // Nigeria Election Monitoring
   ['/api/election',       handleElection],
+  ['/api/sponsors',       handleSponsors],
   // OSM
   ['/api/overpass',       handleOverpass],
   ['/api/military',       handleMilitary],

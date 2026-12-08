@@ -16,6 +16,7 @@ import { CockpitCoordinator } from './cockpitCoordinator.js';
 import { ContextControls } from './context.js';
 import { CctvControls } from './cctv.js';
 import { NigeriaElectionController } from './nigeriaElectionController.js';
+import { SponsorsController } from './sponsorsController.js';
 import { StreetLevelControls } from './streetLevelControls.js';
 import { RadioControls } from './radio.js';
 import { LocalSdrControls } from './localSdrControls.js';
@@ -1046,6 +1047,7 @@ export class StyleManager extends ShellFacade {
         });
       },
     });
+    this._sponsorsController = new SponsorsController();
   }
 
   /**
@@ -1231,6 +1233,7 @@ export class StyleManager extends ShellFacade {
     toggleHidden('street-level-panel', active);
     toggleHidden('global-context-panel', active);
     toggleHidden('social-panel', !active);
+    toggleHidden('sponsors-panel', !active);
     toggleHidden('cctv-election-filters', !active);
     toggleHidden('cctv-pu-info', !active);
 
@@ -1238,6 +1241,7 @@ export class StyleManager extends ShellFacade {
       this.dockPanel?.('cctv-panel');
       this.setPanelCollapsed?.('social-panel', false, { explicit: true });
       this.setPanelCollapsed?.('cctv-panel', false, { explicit: true });
+      this.setPanelCollapsed?.('sponsors-panel', false, { explicit: true });
       this._locationNavigation?.setElectionLocationMode?.(true, {
         onSelectState: (stateName) =>
           this._electionController?.selectStateAndFirstPollingUnit?.(stateName),
@@ -1245,8 +1249,10 @@ export class StyleManager extends ShellFacade {
           this._electionController?.searchAndFocusPollingUnit?.(query),
       });
       await this._electionController?.activate?.();
+      await this._sponsorsController?.activate?.();
     } else {
       this._locationNavigation?.setElectionLocationMode?.(false);
+      this._sponsorsController?.deactivate?.();
     }
 
     this._panelLayoutController?.scheduleRightPanelLayout?.();

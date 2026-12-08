@@ -723,3 +723,387 @@ body.nigeria-election-mode #right-context-rail.layout-exclusive> :is(#cctv-panel
   color: rgba(207, 239, 255, 0.65);
   padding: 6px 2px;
 }
+
+/* ── Sponsors Left Panel (Nigeria Election Monitoring) ─────────────────────── */
+body:not(.nigeria-election-mode) #sponsors-panel {
+  display: none !important;
+}
+
+#sponsors-panel {
+  width: 268px;
+}
+
+#sponsors-panel.collapsed {
+  width: auto;
+  min-width: 140px;
+}
+
+#sponsors-panel.collapsed .cyber-panel-body,
+#sponsors-panel[hidden] {
+  display: none !important;
+}
+
+.sponsors-panel-inner {
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--panel-radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  box-sizing: border-box;
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+}
+
+#sponsors-panel.collapsed .sponsors-panel-inner {
+  padding-bottom: 10px;
+}
+
+#sponsors-panel.collapsed .panel-header {
+  margin-bottom: 0;
+}
+
+.sponsors-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sponsors-slider-stage {
+  position: relative;
+  width: 100%;
+  height: 142px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(0, 18, 28, 0.6);
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sponsors-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.sponsors-slide.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sponsors-slide img {
+  max-width: 100%;
+  max-height: 104px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.sponsors-slide-caption {
+  margin-top: 4px;
+  font-size: 9px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #bfefff;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.sponsors-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.4;
+  color: rgba(207, 239, 255, 0.7);
+}
+
+.sponsors-slider-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sponsors-slider-nav {
+  background: rgba(0, 212, 255, 0.12);
+  border: 1px solid rgba(0, 212, 255, 0.28);
+  color: #9beeff;
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.sponsors-slider-nav:hover {
+  background: rgba(0, 212, 255, 0.24);
+}
+
+.sponsors-slider-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 1;
+}
+
+.sponsors-slider-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(155, 238, 255, 0.3);
+  cursor: pointer;
+}
+
+.sponsors-slider-dot.is-active {
+  background: #00d4ff;
+  transform: scale(1.2);
+}
+
+.sponsors-donate-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 212, 255, 0.55);
+  background: linear-gradient(135deg, rgba(0, 180, 220, 0.28), rgba(0, 110, 160, 0.36));
+  color: #e6faff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.sponsors-donate-btn:hover {
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.4), rgba(0, 130, 190, 0.5));
+  border-color: #6be8ff;
+}
+
+/* ── Sponsors Donate Modal ───────────────────────────────────────────────── */
+.sponsors-donate-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.sponsors-donate-modal[hidden] {
+  display: none !important;
+}
+
+.sponsors-donate-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 8, 14, 0.74);
+  backdrop-filter: blur(6px);
+}
+
+.sponsors-donate-dialog {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: rgba(7, 18, 28, 0.96);
+  border: 1px solid rgba(0, 212, 255, 0.38);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+  color: #dff6ff;
+}
+
+.sponsors-donate-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.sponsors-donate-header h3 {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 1.4px;
+  color: #6be8ff;
+}
+
+.sponsors-donate-close {
+  background: transparent;
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  color: #bfefff;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sponsors-donate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sponsors-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: #bfefff;
+}
+
+.sponsors-field small {
+  color: #ff6b81;
+}
+
+.sponsors-field input[type='email'],
+.sponsors-field input[type='text'],
+.sponsors-field input[type='number'] {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(3, 12, 20, 0.9);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.sponsors-radio-group {
+  display: flex;
+  gap: 14px;
+  border: 1px solid rgba(0, 212, 255, 0.24);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0;
+}
+
+.sponsors-radio-group legend {
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #6be8ff;
+  padding: 0 4px;
+}
+
+.sponsors-radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sponsors-brand-upload-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(0, 24, 38, 0.55);
+  border: 1px dashed rgba(0, 212, 255, 0.34);
+}
+
+.sponsors-brand-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sponsors-brand-preview-wrap img {
+  width: 56px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+}
+
+.sponsors-brand-upload-status {
+  font-size: 11px;
+  color: #9beeff;
+}
+
+.sponsors-gateway-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.sponsors-gateway-btn {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(0, 212, 255, 0.45);
+  color: #ffffff;
+}
+
+.sponsors-paystack-btn {
+  background: linear-gradient(135deg, #007a5e, #00a878);
+  border-color: #20d4a0;
+}
+
+.sponsors-nowpayments-btn {
+  background: linear-gradient(135deg, #1b4f8c, #2774cc);
+  border-color: #5ca6ff;
+}
+
+.sponsors-gateway-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.sponsors-donate-status {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  background: rgba(0, 35, 52, 0.7);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  color: #d6f5ff;
+}
+
+.sponsors-donate-status.is-error {
+  background: rgba(70, 12, 22, 0.75);
+  border-color: rgba(255, 90, 110, 0.55);
+  color: #ffd5dc;
+}
+
+.sponsors-donate-status.is-success {
+  background: rgba(8, 55, 38, 0.8);
+  border-color: rgba(45, 220, 145, 0.55);
+  color: #cbffe8;
+}
+
+.sponsors-verify-btn {
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(107, 232, 255, 0.5);
+  background: rgba(0, 212, 255, 0.16);
+  color: #e6faff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
