@@ -275,6 +275,7 @@ export async function handleSponsors(request, env) {
         email,
         amount: Math.round(amount * 100),
         currency: 'NGN',
+        channels: ['card'],
         reference,
         callback_url: callbackUrl,
         metadata: {

@@ -306,6 +306,8 @@ export class PanelChrome {
         if (owner !== panelEl) return;
         if (isRightRail) {
           btn.textContent = collapsed ? '◀' : '▶';
+        } else if (panelEl?.id === 'sponsors-panel') {
+          btn.textContent = collapsed ? '▶' : '◀';
         } else {
           btn.textContent = collapsed ? '+' : '−';
         }

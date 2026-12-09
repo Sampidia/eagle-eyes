@@ -77,16 +77,23 @@ export class SponsorsController {
       radio.addEventListener('change', () => this._syncTypeUI());
     });
 
+    const gatewayRadios =
+      this._doc?.querySelectorAll?.('input[name="sponsor-gateway"]') || [];
+    gatewayRadios.forEach((radio) => {
+      radio.addEventListener('change', () => this._syncGatewayUI());
+    });
+
     this._el('sponsors-brand-file')?.addEventListener('change', (event) => {
       const file = event.target?.files?.[0] || null;
       if (file) void this._handleBrandImageSelect(file);
     });
 
-    this._el('sponsors-paystack-btn')?.addEventListener('click', () => {
-      void this._startPaystackPayment();
-    });
-    this._el('sponsors-nowpayments-btn')?.addEventListener('click', () => {
-      void this._startNowPayments();
+    this._el('sponsors-donate-submit-btn')?.addEventListener('click', () => {
+      if (this._selectedGateway() === 'nowpayments') {
+        void this._startNowPayments();
+      } else {
+        void this._startPaystackPayment();
+      }
     });
     this._el('sponsors-verify-btn')?.addEventListener('click', () => {
       void this._verifyPendingPayment({ manual: true });
@@ -96,6 +103,7 @@ export class SponsorsController {
   async activate() {
     this._bindEvents();
     this._syncTypeUI();
+    this._syncGatewayUI();
     await this.loadSponsors();
     await this._checkReturnUrlVerification();
   }
@@ -110,10 +118,35 @@ export class SponsorsController {
     return checked?.value === 'brand' ? 'brand' : 'anonymous';
   }
 
+  _selectedGateway() {
+    const checked = this._doc?.querySelector?.('input[name="sponsor-gateway"]:checked');
+    return checked?.value === 'nowpayments' ? 'nowpayments' : 'paystack';
+  }
+
   _syncTypeUI() {
     const isBrand = this._selectedType() === 'brand';
     const uploadSection = this._el('sponsors-brand-upload-section');
     if (uploadSection) uploadSection.hidden = !isBrand;
+  }
+
+  _syncGatewayUI() {
+    const isNowPayments = this._selectedGateway() === 'nowpayments';
+    const amountLabel = this._el('sponsors-amount-label');
+    const amountInput = this._el('sponsors-amount');
+    const submitBtn = this._el('sponsors-donate-submit-btn');
+
+    if (amountLabel) {
+      amountLabel.innerHTML = isNowPayments
+        ? 'Amount (USD) <small>*</small>'
+        : 'Amount (NGN) <small>*</small>';
+    }
+    if (amountInput) {
+      amountInput.placeholder = isNowPayments ? 'e.g. 10' : 'e.g. 5000';
+    }
+    if (submitBtn) {
+      submitBtn.classList.toggle('sponsors-nowpayments-btn', isNowPayments);
+      submitBtn.classList.toggle('sponsors-paystack-btn', !isNowPayments);
+    }
   }
 
   openDonateModal() {
@@ -122,6 +155,7 @@ export class SponsorsController {
     if (!modal) return;
     modal.hidden = false;
     this._syncTypeUI();
+    this._syncGatewayUI();
     this._el('sponsors-email')?.focus?.();
   }
 
@@ -147,10 +181,8 @@ export class SponsorsController {
   }
 
   _setButtonsBusy(busy) {
-    const psBtn = this._el('sponsors-paystack-btn');
-    const npBtn = this._el('sponsors-nowpayments-btn');
-    if (psBtn) psBtn.disabled = busy;
-    if (npBtn) npBtn.disabled = busy;
+    const submitBtn = this._el('sponsors-donate-submit-btn');
+    if (submitBtn) submitBtn.disabled = busy;
   }
 
   async loadSponsors() {
@@ -168,6 +200,10 @@ export class SponsorsController {
 
   _renderSlider() {
     const stage = this._el('sponsors-slider-stage');
+    const topBar = this._el('sponsors-slider-top');
+    const bottomBar = this._el('sponsors-slider-bottom');
+    const counter = this._el('sponsors-slider-counter');
+    const caption = this._el('sponsors-slider-caption');
     const controls = this._el('sponsors-slider-controls');
     const dots = this._el('sponsors-slider-dots');
     if (!stage) return;
@@ -180,6 +216,8 @@ export class SponsorsController {
       empty.className = 'sponsors-empty';
       empty.textContent = 'No brand sponsors yet. Be the first to support!';
       stage.appendChild(empty);
+      if (topBar) topBar.hidden = true;
+      if (bottomBar) bottomBar.hidden = true;
       if (controls) controls.hidden = true;
       this._stopAutoPlay();
       return;
@@ -193,13 +231,6 @@ export class SponsorsController {
       img.alt = sponsor.name ? `${sponsor.name} logo` : 'Election monitoring sponsor';
       img.loading = 'lazy';
       slide.appendChild(img);
-
-      if (sponsor.name) {
-        const caption = this._doc.createElement('div');
-        caption.className = 'sponsors-slide-caption';
-        caption.textContent = sponsor.name;
-        slide.appendChild(caption);
-      }
       stage.appendChild(slide);
 
       if (dots) {
@@ -207,10 +238,23 @@ export class SponsorsController {
         dot.type = 'button';
         dot.className = `sponsors-slider-dot${idx === this._slideIndex ? ' is-active' : ''}`;
         dot.setAttribute('aria-label', `Slide ${idx + 1}`);
+        dot.setAttribute('aria-selected', String(idx === this._slideIndex));
         dot.addEventListener('click', () => this.goToSlide(idx));
         dots.appendChild(dot);
       }
     });
+
+    if (topBar) topBar.hidden = false;
+    if (bottomBar) bottomBar.hidden = false;
+    if (counter) {
+      const num = String(this._slideIndex + 1).padStart(2, '0');
+      const total = String(this._sponsors.length).padStart(2, '0');
+      counter.textContent = `${num} / ${total}`;
+    }
+    if (caption) {
+      const current = this._sponsors[this._slideIndex];
+      caption.textContent = current?.name || 'Verified Sponsor';
+    }
 
     const multiple = this._sponsors.length > 1;
     if (controls) controls.hidden = !multiple;
@@ -228,7 +272,20 @@ export class SponsorsController {
     const slides = this._el('sponsors-slider-stage')?.querySelectorAll?.('.sponsors-slide') || [];
     const dots = this._el('sponsors-slider-dots')?.querySelectorAll?.('.sponsors-slider-dot') || [];
     slides.forEach((s, idx) => s.classList.toggle('is-active', idx === this._slideIndex));
-    dots.forEach((d, idx) => d.classList.toggle('is-active', idx === this._slideIndex));
+    dots.forEach((d, idx) => {
+      const active = idx === this._slideIndex;
+      d.classList.toggle('is-active', active);
+      d.setAttribute('aria-selected', String(active));
+    });
+    const counter = this._el('sponsors-slider-counter');
+    if (counter) {
+      counter.textContent = `${String(this._slideIndex + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+    }
+    const caption = this._el('sponsors-slider-caption');
+    if (caption) {
+      const current = this._sponsors[this._slideIndex];
+      caption.textContent = current?.name || 'Verified Sponsor';
+    }
   }
 
   _startAutoPlay() {

@@ -236,17 +236,29 @@
       <div class="panel-header">
         <span class="panel-title">SPONSORS</span>
         <span class="panel-divider"></span>
-        <button class="panel-collapse-btn" data-collapse-target="sponsors-panel" type="button" title="Collapse panel">−</button>
+        <button class="panel-collapse-btn" data-collapse-target="sponsors-panel" type="button" title="Collapse panel">◀</button>
       </div>
       <div class="cyber-panel-body" data-rail-scroller>
         <div id="sponsors-slider" class="sponsors-slider" aria-roledescription="carousel" aria-label="Election Monitoring Sponsors">
-          <div id="sponsors-slider-stage" class="sponsors-slider-stage">
-            <div class="sponsors-empty">No brand sponsors yet. Be the first to support!</div>
-          </div>
-          <div id="sponsors-slider-controls" class="sponsors-slider-controls" hidden>
-            <button id="sponsors-slider-prev" class="sponsors-slider-nav" type="button" aria-label="Previous sponsor">◀</button>
-            <div id="sponsors-slider-dots" class="sponsors-slider-dots" role="tablist" aria-label="Sponsor slides"></div>
-            <button id="sponsors-slider-next" class="sponsors-slider-nav" type="button" aria-label="Next sponsor">▶</button>
+          <div class="sponsors-slider-frame">
+            <div id="sponsors-slider-stage" class="sponsors-slider-stage">
+              <div class="sponsors-empty">No brand sponsors yet. Be the first to support!</div>
+            </div>
+            <div class="sponsors-slider-scrim" aria-hidden="true"></div>
+            <div id="sponsors-slider-top" class="sponsors-slider-top" hidden>
+              <span class="sponsors-slider-badge">SPONSOR</span>
+              <span id="sponsors-slider-counter" class="sponsors-slider-counter">01 / 01</span>
+            </div>
+            <div id="sponsors-slider-bottom" class="sponsors-slider-bottom" hidden>
+              <div id="sponsors-slider-caption" class="sponsors-slider-caption"></div>
+              <div id="sponsors-slider-controls" class="sponsors-slider-controls">
+                <div id="sponsors-slider-dots" class="sponsors-slider-dots" role="tablist" aria-label="Sponsor slides"></div>
+                <div class="sponsors-slider-arrows">
+                  <button id="sponsors-slider-prev" class="sponsors-slider-arrow" type="button" aria-label="Previous sponsor">‹</button>
+                  <button id="sponsors-slider-next" class="sponsors-slider-arrow" type="button" aria-label="Next sponsor">›</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <button id="sponsors-donate-btn" class="sponsors-donate-btn" type="button">DONATE</button>
@@ -290,22 +302,28 @@
             <input id="sponsors-brand-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" />
           </label>
           <div id="sponsors-brand-preview-wrap" class="sponsors-brand-preview-wrap" hidden>
-            <img id="sponsors-brand-preview" alt="Brand logo preview" />
+            <img id="sponsors-brand-preview" alt="Uploaded brand preview" />
             <span id="sponsors-brand-upload-status" class="sponsors-brand-upload-status"></span>
           </div>
         </div>
+        <fieldset class="sponsors-radio-group">
+          <legend>Payment Gateway</legend>
+          <label class="sponsors-radio-option">
+            <input type="radio" name="sponsor-gateway" value="paystack" checked />
+            <span>Paystack</span>
+          </label>
+          <label class="sponsors-radio-option">
+            <input type="radio" name="sponsor-gateway" value="nowpayments" />
+            <span>NowPayment (Crypto)</span>
+          </label>
+        </fieldset>
         <label class="sponsors-field">
-          <span>Amount (<span id="sponsors-amount-currency-hint">NGN for Paystack / USD for Crypto</span>) <small>*</small></span>
-          <input id="sponsors-amount" type="number" min="1" step="any" required placeholder="e.g. 5000 (NGN) or 10 (USD)" />
+          <span id="sponsors-amount-label">Amount (NGN) <small>*</small></span>
+          <input id="sponsors-amount" type="number" min="1" step="any" required placeholder="e.g. 5000" />
         </label>
-        <div class="sponsors-gateway-actions">
-          <button id="sponsors-paystack-btn" class="sponsors-gateway-btn sponsors-paystack-btn" type="button">
-            Donate Now · Paystack (NGN)
-          </button>
-          <button id="sponsors-nowpayments-btn" class="sponsors-gateway-btn sponsors-nowpayments-btn" type="button">
-            Donate Now · Crypto (NOWPayments USD)
-          </button>
-        </div>
+        <button id="sponsors-donate-submit-btn" class="sponsors-gateway-btn sponsors-paystack-btn" type="button">
+          DONATE NOW
+        </button>
         <div id="sponsors-donate-status" class="sponsors-donate-status" role="status" aria-live="polite" hidden></div>
         <button id="sponsors-verify-btn" class="sponsors-verify-btn" type="button" hidden>
           Verify Payment Status
