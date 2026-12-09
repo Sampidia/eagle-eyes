@@ -46,20 +46,7 @@ export class NigeriaElectionController {
 
     const stateSelect = this._el('cctv-state-select');
     stateSelect?.addEventListener('change', async () => {
-      this._stateFilter = stateSelect.value || 'ALL';
-      this._lgaFilter = 'ALL';
-      this._puSearchQuery = '';
-      const searchInput = this._el('cctv-pu-search');
-      if (searchInput) searchInput.value = '';
-      await this._loadLgasForState(this._stateFilter);
-      await this.loadPollingUnits(this._stateFilter, this._lgaFilter);
-      const firstPu = this._pollingUnits[0];
-      const stateMeta = NIGERIA_STATES.find((s) => s.name === this._stateFilter);
-      if (firstPu && this._flyToLocation) {
-        this._flyToLocation({ lat: firstPu.lat, lon: firstPu.lon, heightM: 25000 });
-      } else if (stateMeta && this._flyToLocation) {
-        this._flyToLocation({ lat: stateMeta.lat, lon: stateMeta.lon, heightM: 35000 });
-      }
+      await this.selectStateAndFirstPollingUnit(stateSelect.value || 'ALL');
     });
 
     const lgaSelect = this._el('cctv-lga-select');
@@ -70,8 +57,10 @@ export class NigeriaElectionController {
       if (searchInput) searchInput.value = '';
       await this.loadPollingUnits(this._stateFilter, this._lgaFilter);
       const firstPu = this._pollingUnits[0];
-      if (firstPu && this._flyToLocation) {
-        this._flyToLocation({ lat: firstPu.lat, lon: firstPu.lon, heightM: 12000 });
+      if (firstPu) {
+        this._cctvLayer?.setEnabled?.(true);
+        await this.selectPollingUnit(firstPu.puCode, { syncCamera: true });
+        this.focusActivePollingUnit();
       }
     });
 
@@ -161,9 +150,17 @@ export class NigeriaElectionController {
     const searchInput = this._el('cctv-pu-search');
     if (searchInput) searchInput.value = '';
     await this._loadLgasForState(this._stateFilter);
+    const lgaSelect = this._el('cctv-lga-select');
+    const firstRealLga =
+      this._stateFilter !== 'ALL' && lgaSelect?.options?.[1]?.value
+        ? lgaSelect.options[1].value
+        : 'ALL';
+    this._lgaFilter = firstRealLga;
+    if (lgaSelect) lgaSelect.value = firstRealLga;
     await this.loadPollingUnits(this._stateFilter, this._lgaFilter);
     const first = this._pollingUnits[0];
     if (first) {
+      this._cctvLayer?.setEnabled?.(true);
       await this.selectPollingUnit(first.puCode, { syncCamera: true });
       this.focusActivePollingUnit();
     } else {
@@ -419,12 +416,35 @@ export class NigeriaElectionController {
     }
 
     if (syncCamera && this._cctvLayer?.selectCamera) {
+      this._cctvLayer.setEnabled?.(true);
       this._cctvLayer.selectCamera(`PU-${puCode}`);
     }
 
     this._renderPuInfo(pu);
+    await this._hydratePollingUnitSources(pu);
     this._renderSourceDropdown(pu);
     await this.loadSocialPosts(puCode);
+  }
+
+  async _hydratePollingUnitSources(pu) {
+    if (!pu || pu._sourcesLoaded) return;
+    pu._sourcesLoaded = true;
+    try {
+      const res = await this._fetch(
+        `/api/election/sources?puCode=${encodeURIComponent(pu.puCode)}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data?.liveSources) && data.liveSources.length > 0) {
+        pu.liveSources = data.liveSources;
+      }
+      if (Array.isArray(data?.archive24hSources) && data.archive24hSources.length > 0) {
+        pu.archive24hSources = data.archive24hSources;
+      }
+    } catch {
+      // Keep any starter/cached sources on transient network failure
+    }
   }
 
   _renderPuInfo(pu) {
@@ -482,7 +502,7 @@ export class NigeriaElectionController {
       if (img) img.hidden = true;
       if (canvas) canvas.hidden = true;
       if (archiveVid) archiveVid.hidden = true;
-      const targetSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0`;
+      const targetSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&mute=1&rel=0`;
       if (ytFrame.src !== targetSrc) ytFrame.src = targetSrc;
       ytFrame.hidden = false;
       this._setSourceBadge(`SOURCE · YOUTUBE ${this._mode.toUpperCase()} (Source ${src.sourceNumber || index + 1})`);

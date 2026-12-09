@@ -215,6 +215,46 @@ export async function handleElection(request, env) {
     }, 200, { 'Cache-Control': 'public, max-age=60' });
   }
 
+  // 2a. GET /api/election/sources?puCode=... — fetch live & 24h sources for a polling unit
+  if (path === '/api/election/sources' && request.method === 'GET') {
+    const puCode = url.searchParams.get('puCode')?.trim() || '';
+    if (!puCode) return jsonResponse({ error: 'puCode is required' }, 400);
+
+    const liveSources = [];
+    const archive24hSources = [];
+
+    if (env.DB) {
+      const { results } = await env.DB.prepare(
+        'SELECT mode, source_number, url, platform, submitted_by, created_at FROM pu_sources WHERE pu_code = ? ORDER BY source_number ASC',
+      )
+        .bind(puCode)
+        .all();
+      for (const s of results || []) {
+        const item = {
+          sourceNumber: s.source_number,
+          url: s.url,
+          platform: s.platform,
+          submittedBy: s.submitted_by,
+          createdAt: s.created_at,
+        };
+        if (s.mode === '24h') archive24hSources.push(item);
+        else liveSources.push(item);
+      }
+    }
+
+    const mem = memSources.get(puCode);
+    if (mem) {
+      liveSources.push(...mem.live);
+      archive24hSources.push(...mem.h24);
+    }
+
+    return jsonResponse(
+      { ok: true, puCode, liveSources, archive24hSources },
+      200,
+      { 'Cache-Control': 'no-store' },
+    );
+  }
+
   // 2. POST /api/election/sources — volunteer submits live or 24h link (auto-assigns Source 1, 2, ...)
   if (path === '/api/election/sources' && request.method === 'POST') {
     let body;
