@@ -19,7 +19,12 @@ export function startApplicationChrome({
   const delayTimer = setTimeout(resolveDelay, 1000);
   const revealFirstRun = () => {
     if (disposed || signal.aborted || firstRun) return;
-    firstRun = initializeWelcome?.({ styleManager, dataManager });
+    const params = new URLSearchParams(globalThis.window?.location?.search || '');
+    if (params.has('sponsor_gateway')) {
+      void styleManager.setNigeriaElectionMode?.(true);
+    } else {
+      firstRun = initializeWelcome?.({ styleManager, dataManager });
+    }
     clearTimeout(revealTimer);
     loadingScreen.removeEventListener('transitionend', revealFirstRun);
   };

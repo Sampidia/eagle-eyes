@@ -387,12 +387,7 @@ export class SponsorsController {
   }
 
   _openCheckoutWindow(checkoutUrl) {
-    const popup = this._win?.open?.(
-      checkoutUrl,
-      'eagle-eyes-checkout',
-      'width=520,height=700,noopener,noreferrer',
-    );
-    if (!popup && this._win?.location) {
+    if (this._win?.location) {
       this._win.location.href = checkoutUrl;
     }
   }
