@@ -433,54 +433,64 @@ export class NigeriaElectionController {
   }
 
   async _hydratePollingUnitSources(pu) {
-    if (!pu || pu._sourcesLoaded) return false;
-    pu._sourcesLoaded = true;
-    try {
-      const res = await this._fetch(
-        `/api/election/sources?puCode=${encodeURIComponent(pu.puCode)}`,
-        { cache: 'no-store' },
-      );
-      if (res.ok) {
-        const data = await res.json();
-        let changed = false;
-        if (Array.isArray(data?.liveSources) && data.liveSources.length > 0) {
-          pu.liveSources = data.liveSources;
-          changed = true;
-        }
-        if (Array.isArray(data?.archive24hSources) && data.archive24hSources.length > 0) {
-          pu.archive24hSources = data.archive24hSources;
-          changed = true;
-        }
-        return changed;
-      }
+    if (!pu) return false;
+    if (pu._sourcesLoaded) return false;
+    if (pu._sourcesPromise) return pu._sourcesPromise;
 
-      // Fallback to /api/election/polling-units when /api/election/sources is not yet deployed
-      const params = new URLSearchParams();
-      if (pu.state) params.set('state', pu.state);
-      if (pu.lga) params.set('lga', pu.lga);
-      const fallbackRes = await this._fetch(
-        `/api/election/polling-units?${params.toString()}`,
-        { cache: 'no-store' },
-      );
-      if (!fallbackRes.ok) return false;
-      const fallbackData = await fallbackRes.json();
-      const match = (fallbackData?.pollingUnits || []).find(
-        (u) => u.puCode === pu.puCode,
-      );
-      if (!match) return false;
-      let changed = false;
-      if (Array.isArray(match.liveSources) && match.liveSources.length > 0) {
-        pu.liveSources = match.liveSources;
-        changed = true;
+    pu._sourcesPromise = (async () => {
+      try {
+        const res = await this._fetch(
+          `/api/election/sources?puCode=${encodeURIComponent(pu.puCode)}`,
+          { cache: 'no-store' },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          let changed = false;
+          if (Array.isArray(data?.liveSources) && data.liveSources.length > 0) {
+            pu.liveSources = data.liveSources;
+            changed = true;
+          }
+          if (Array.isArray(data?.archive24hSources) && data.archive24hSources.length > 0) {
+            pu.archive24hSources = data.archive24hSources;
+            changed = true;
+          }
+          pu._sourcesLoaded = true;
+          return changed;
+        }
+
+        // Fallback to /api/election/polling-units when /api/election/sources is not yet deployed
+        const params = new URLSearchParams();
+        if (pu.state) params.set('state', pu.state);
+        if (pu.lga) params.set('lga', pu.lga);
+        const fallbackRes = await this._fetch(
+          `/api/election/polling-units?${params.toString()}`,
+          { cache: 'no-store' },
+        );
+        if (!fallbackRes.ok) return false;
+        const fallbackData = await fallbackRes.json();
+        const match = (fallbackData?.pollingUnits || []).find(
+          (u) => u.puCode === pu.puCode,
+        );
+        if (!match) return false;
+        let changed = false;
+        if (Array.isArray(match.liveSources) && match.liveSources.length > 0) {
+          pu.liveSources = match.liveSources;
+          changed = true;
+        }
+        if (Array.isArray(match.archive24hSources) && match.archive24hSources.length > 0) {
+          pu.archive24hSources = match.archive24hSources;
+          changed = true;
+        }
+        pu._sourcesLoaded = true;
+        return changed;
+      } catch {
+        return false;
+      } finally {
+        pu._sourcesPromise = null;
       }
-      if (Array.isArray(match.archive24hSources) && match.archive24hSources.length > 0) {
-        pu.archive24hSources = match.archive24hSources;
-        changed = true;
-      }
-      return changed;
-    } catch {
-      return false;
-    }
+    })();
+
+    return pu._sourcesPromise;
   }
 
   _renderPuInfo(pu) {
