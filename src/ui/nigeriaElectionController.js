@@ -392,7 +392,10 @@ export class NigeriaElectionController {
       for (const pu of this._pollingUnits.slice(0, 1500)) {
         const opt = this._doc.createElement('option');
         opt.value = pu.puCode;
-        opt.textContent = `${pu.puCode} · ${pu.name} (${pu.lga})`;
+        const area = [pu.ward, pu.lga, pu.state].filter(Boolean).join(', ');
+        opt.textContent = area
+          ? `${pu.puCode} · ${pu.name} (${area})`
+          : `${pu.puCode} · ${pu.name}`;
         socialSelect.appendChild(opt);
       }
       if (this._selectedPuCode) socialSelect.value = this._selectedPuCode;

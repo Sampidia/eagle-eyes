@@ -156,14 +156,18 @@ export async function handleSponsors(request, env) {
   // 1. GET /api/sponsors — list active verified sponsors
   if (path === '/api/sponsors' && request.method === 'GET') {
     if (env.DB) {
-      const { results } = await env.DB.prepare(
-        `SELECT id, name, image_url AS imageUrl, amount, currency, created_at AS createdAt
-         FROM sponsors
-         WHERE active = 1
-         ORDER BY created_at DESC, id DESC
-         LIMIT 50`,
-      ).all();
-      return jsonResponse({ ok: true, sponsors: results || [] });
+      try {
+        const { results } = await env.DB.prepare(
+          `SELECT id, name, image_url AS imageUrl, amount, currency, created_at AS createdAt
+           FROM sponsors
+           WHERE active = 1
+           ORDER BY created_at DESC, id DESC
+           LIMIT 50`,
+        ).all();
+        return jsonResponse({ ok: true, sponsors: results || [] });
+      } catch {
+        return jsonResponse({ ok: true, sponsors: [] });
+      }
     }
     return jsonResponse({
       ok: true,

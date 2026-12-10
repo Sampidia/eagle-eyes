@@ -7,6 +7,22 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
   });
 }
 
+async function withEdgeCache(request, ttlSeconds, producer) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = cache ? new Request(request.url, { method: 'GET' }) : null;
+  if (cache && cacheKey) {
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+  }
+  const response = await producer();
+  if (cache && cacheKey && response.ok) {
+    const toCache = response.clone();
+    toCache.headers.set('Cache-Control', `public, max-age=${ttlSeconds}`);
+    await cache.put(cacheKey, toCache).catch(() => {});
+  }
+  return response;
+}
+
 // Ephemeral fallback store when D1 (env.DB) is not yet bound
 const memSources = new Map();
 const memSocial = new Map();
@@ -129,89 +145,95 @@ export async function handleElection(request, env) {
 
   // 1b. GET /api/election/polling-units?state=...&lga=...
   if (path === '/api/election/polling-units' && request.method === 'GET') {
-    const rawState = url.searchParams.get('state')?.trim() || '';
-    const state = normalizeState(rawState);
-    const lga = url.searchParams.get('lga')?.trim() || '';
-    const hasLga = Boolean(lga && lga.toUpperCase() !== 'ALL');
-    let baseUnits = [];
-    const byPu = new Map();
+    return withEdgeCache(request, 300, async () => {
+      const rawState = url.searchParams.get('state')?.trim() || '';
+      const state = normalizeState(rawState);
+      const lga = url.searchParams.get('lga')?.trim() || '';
+      const hasLga = Boolean(lga && lga.toUpperCase() !== 'ALL');
+      let baseUnits = [];
+      const byPu = new Map();
 
-    if (env.DB) {
-      let stmt;
-      if (state && hasLga) {
-        stmt = env.DB.prepare(
-          'SELECT * FROM polling_units WHERE state = ? AND lga IN (?, ?) ORDER BY pu_code'
-        ).bind(state, lga, lga.toUpperCase());
-      } else if (state) {
-        stmt = env.DB.prepare(
-          'SELECT * FROM polling_units WHERE state = ? ORDER BY pu_code LIMIT 2000'
-        ).bind(state);
-      } else {
-        stmt = env.DB.prepare('SELECT * FROM polling_units ORDER BY pu_code LIMIT 500');
-      }
-      const { results: units } = await stmt.all();
-      if (units && units.length > 0) {
-        baseUnits = units.map((u) => ({
-          puCode: u.pu_code,
-          name: u.name,
-          locationDesc: u.location_desc,
-          state: u.state,
-          lga: u.lga,
-          ward: u.ward,
-          registeredVoters: u.registered_voters,
-          lat: u.lat,
-          lon: u.lon,
-          precision: u.precision,
-          asOf: u.as_of,
-        }));
-      }
+      if (env.DB) {
+        try {
+          let stmt;
+          if (state && hasLga) {
+            stmt = env.DB.prepare(
+              'SELECT * FROM polling_units WHERE state = ? AND lga IN (?, ?) ORDER BY pu_code',
+            ).bind(state, lga, lga.toUpperCase());
+          } else if (state) {
+            stmt = env.DB.prepare(
+              'SELECT * FROM polling_units WHERE state = ? ORDER BY pu_code LIMIT 500',
+            ).bind(state);
+          } else {
+            stmt = env.DB.prepare('SELECT * FROM polling_units ORDER BY pu_code LIMIT 200');
+          }
+          const { results: units } = await stmt.all();
+          if (units && units.length > 0) {
+            baseUnits = units.map((u) => ({
+              puCode: u.pu_code,
+              name: u.name,
+              locationDesc: u.location_desc,
+              state: u.state,
+              lga: u.lga,
+              ward: u.ward,
+              registeredVoters: u.registered_voters,
+              lat: u.lat,
+              lon: u.lon,
+              precision: u.precision,
+              asOf: u.as_of,
+            }));
+          }
 
-      let allSources = [];
-      if (baseUnits.length > 0) {
-        const codes = baseUnits.map((u) => u.puCode);
-        for (let i = 0; i < codes.length; i += 80) {
-          const chunk = codes.slice(i, i + 80);
-          const placeholders = chunk.map(() => '?').join(', ');
-          const res = await env.DB.prepare(
-            `SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources WHERE pu_code IN (${placeholders}) ORDER BY source_number ASC`,
-          ).bind(...chunk).all();
-          if (res.results?.length) allSources.push(...res.results);
+          let allSources = [];
+          if (baseUnits.length > 0) {
+            const codes = baseUnits.map((u) => u.puCode);
+            for (let i = 0; i < codes.length; i += 80) {
+              const chunk = codes.slice(i, i + 80);
+              const placeholders = chunk.map(() => '?').join(', ');
+              const res = await env.DB.prepare(
+                `SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources WHERE pu_code IN (${placeholders}) ORDER BY source_number ASC`,
+              ).bind(...chunk).all();
+              if (res.results?.length) allSources.push(...res.results);
+            }
+          }
+          for (const s of allSources) {
+            if (!byPu.has(s.pu_code)) byPu.set(s.pu_code, { live: [], h24: [] });
+            const bucket = byPu.get(s.pu_code);
+            const item = {
+              sourceNumber: s.source_number,
+              url: s.url,
+              platform: s.platform,
+              submittedBy: s.submitted_by,
+              createdAt: s.created_at,
+            };
+            if (s.mode === '24h') bucket.h24.push(item);
+            else bucket.live.push(item);
+          }
+        } catch {
+          // Fall back to starter units if D1 is unavailable or quota-limited
         }
       }
-      for (const s of allSources) {
-        if (!byPu.has(s.pu_code)) byPu.set(s.pu_code, { live: [], h24: [] });
-        const bucket = byPu.get(s.pu_code);
-        const item = {
-          sourceNumber: s.source_number,
-          url: s.url,
-          platform: s.platform,
-          submittedBy: s.submitted_by,
-          createdAt: s.created_at,
-        };
-        if (s.mode === '24h') bucket.h24.push(item);
-        else bucket.live.push(item);
+
+      if (baseUnits.length === 0) {
+        baseUnits = STARTER_POLLING_UNITS.filter((u) => {
+          const stateMatch = !state || u.state.toLowerCase() === state.toLowerCase();
+          const lgaMatch = !hasLga || u.lga.toLowerCase() === lga.toLowerCase();
+          return stateMatch && lgaMatch;
+        });
       }
-    }
 
-    if (baseUnits.length === 0) {
-      baseUnits = STARTER_POLLING_UNITS.filter((u) => {
-        const stateMatch = !state || u.state.toLowerCase() === state.toLowerCase();
-        const lgaMatch = !hasLga || u.lga.toLowerCase() === lga.toLowerCase();
-        return stateMatch && lgaMatch;
-      });
-    }
-
-    return jsonResponse({
-      pollingUnits: baseUnits.map((u) => {
-        const dbSources = byPu.get(u.puCode);
-        const mem = memSources.get(u.puCode) || { live: [], h24: [] };
-        return {
-          ...u,
-          liveSources: dbSources ? dbSources.live : [...(u.liveSources || []), ...mem.live],
-          archive24hSources: dbSources ? dbSources.h24 : [...(u.archive24hSources || []), ...mem.h24],
-        };
-      }),
-    }, 200, { 'Cache-Control': 'public, max-age=60' });
+      return jsonResponse({
+        pollingUnits: baseUnits.map((u) => {
+          const dbSources = byPu.get(u.puCode);
+          const mem = memSources.get(u.puCode) || { live: [], h24: [] };
+          return {
+            ...u,
+            liveSources: dbSources ? dbSources.live : [...(u.liveSources || []), ...mem.live],
+            archive24hSources: dbSources ? dbSources.h24 : [...(u.archive24hSources || []), ...mem.h24],
+          };
+        }),
+      }, 200, { 'Cache-Control': 'public, max-age=300' });
+    });
   }
 
   // 2a. GET /api/election/sources?puCode=... — fetch live & 24h sources for a polling unit
@@ -219,39 +241,45 @@ export async function handleElection(request, env) {
     const puCode = url.searchParams.get('puCode')?.trim() || '';
     if (!puCode) return jsonResponse({ error: 'puCode is required' }, 400);
 
-    const liveSources = [];
-    const archive24hSources = [];
+    return withEdgeCache(request, 60, async () => {
+      const liveSources = [];
+      const archive24hSources = [];
 
-    if (env.DB) {
-      const { results } = await env.DB.prepare(
-        'SELECT mode, source_number, url, platform, submitted_by, created_at FROM pu_sources WHERE pu_code = ? ORDER BY source_number ASC',
-      )
-        .bind(puCode)
-        .all();
-      for (const s of results || []) {
-        const item = {
-          sourceNumber: s.source_number,
-          url: s.url,
-          platform: s.platform,
-          submittedBy: s.submitted_by,
-          createdAt: s.created_at,
-        };
-        if (s.mode === '24h') archive24hSources.push(item);
-        else liveSources.push(item);
+      if (env.DB) {
+        try {
+          const { results } = await env.DB.prepare(
+            'SELECT mode, source_number, url, platform, submitted_by, created_at FROM pu_sources WHERE pu_code = ? ORDER BY source_number ASC LIMIT 20',
+          )
+            .bind(puCode)
+            .all();
+          for (const s of results || []) {
+            const item = {
+              sourceNumber: s.source_number,
+              url: s.url,
+              platform: s.platform,
+              submittedBy: s.submitted_by,
+              createdAt: s.created_at,
+            };
+            if (s.mode === '24h') archive24hSources.push(item);
+            else liveSources.push(item);
+          }
+        } catch {
+          // Graceful fallback if D1 quota is exceeded
+        }
       }
-    }
 
-    const mem = memSources.get(puCode);
-    if (mem) {
-      liveSources.push(...mem.live);
-      archive24hSources.push(...mem.h24);
-    }
+      const mem = memSources.get(puCode);
+      if (mem) {
+        liveSources.push(...mem.live);
+        archive24hSources.push(...mem.h24);
+      }
 
-    return jsonResponse(
-      { ok: true, puCode, liveSources, archive24hSources },
-      200,
-      { 'Cache-Control': 'no-store' },
-    );
+      return jsonResponse(
+        { ok: true, puCode, liveSources, archive24hSources },
+        200,
+        { 'Cache-Control': 'public, max-age=60' },
+      );
+    });
   }
 
   // 2. POST /api/election/sources — volunteer submits live or 24h link (auto-assigns Source 1, 2, ...)

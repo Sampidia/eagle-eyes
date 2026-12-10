@@ -71,7 +71,16 @@ export function _renderCctvState(state) {
       for (const camera of cameras) {
         const option = document.createElement('option');
         option.value = camera.id;
-        option.textContent = `${camera.city} · ${camera.name}`;
+        if (camera.sourceKind === 'polling-unit' && camera.puCode) {
+          const area = [camera.ward, camera.lga, camera.state]
+            .filter(Boolean)
+            .join(', ');
+          option.textContent = area
+            ? `${camera.puCode} · ${camera.name} (${area})`
+            : `${camera.puCode} · ${camera.name}`;
+        } else {
+          option.textContent = `${camera.city} · ${camera.name}`;
+        }
         this._cctvSelect.appendChild(option);
       }
     }
