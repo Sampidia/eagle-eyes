@@ -167,17 +167,16 @@ export async function handleElection(request, env) {
       }
 
       let allSources = [];
-      if (baseUnits.length > 0 && baseUnits.length <= 80) {
-        const placeholders = baseUnits.map(() => '?').join(', ');
-        const res = await env.DB.prepare(
-          `SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources WHERE pu_code IN (${placeholders}) ORDER BY source_number ASC`,
-        ).bind(...baseUnits.map((u) => u.puCode)).all();
-        allSources = res.results || [];
-      } else {
-        const res = await env.DB.prepare(
-          'SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources ORDER BY source_number ASC LIMIT 500',
-        ).all();
-        allSources = res.results || [];
+      if (baseUnits.length > 0) {
+        const codes = baseUnits.map((u) => u.puCode);
+        for (let i = 0; i < codes.length; i += 80) {
+          const chunk = codes.slice(i, i + 80);
+          const placeholders = chunk.map(() => '?').join(', ');
+          const res = await env.DB.prepare(
+            `SELECT pu_code, mode, source_number, url, platform, submitted_by, created_at FROM pu_sources WHERE pu_code IN (${placeholders}) ORDER BY source_number ASC`,
+          ).bind(...chunk).all();
+          if (res.results?.length) allSources.push(...res.results);
+        }
       }
       for (const s of allSources) {
         if (!byPu.has(s.pu_code)) byPu.set(s.pu_code, { live: [], h24: [] });

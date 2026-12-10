@@ -421,29 +421,65 @@ export class NigeriaElectionController {
     }
 
     this._renderPuInfo(pu);
-    await this._hydratePollingUnitSources(pu);
+    const hydrated = await this._hydratePollingUnitSources(pu);
+    if (hydrated) {
+      await this._pushCamerasToCctvLayer();
+      if (syncCamera && this._cctvLayer?.selectCamera) {
+        this._cctvLayer.selectCamera(`PU-${puCode}`);
+      }
+    }
     this._renderSourceDropdown(pu);
     await this.loadSocialPosts(puCode);
   }
 
   async _hydratePollingUnitSources(pu) {
-    if (!pu || pu._sourcesLoaded) return;
+    if (!pu || pu._sourcesLoaded) return false;
     pu._sourcesLoaded = true;
     try {
       const res = await this._fetch(
         `/api/election/sources?puCode=${encodeURIComponent(pu.puCode)}`,
         { cache: 'no-store' },
       );
-      if (!res.ok) return;
-      const data = await res.json();
-      if (Array.isArray(data?.liveSources) && data.liveSources.length > 0) {
-        pu.liveSources = data.liveSources;
+      if (res.ok) {
+        const data = await res.json();
+        let changed = false;
+        if (Array.isArray(data?.liveSources) && data.liveSources.length > 0) {
+          pu.liveSources = data.liveSources;
+          changed = true;
+        }
+        if (Array.isArray(data?.archive24hSources) && data.archive24hSources.length > 0) {
+          pu.archive24hSources = data.archive24hSources;
+          changed = true;
+        }
+        return changed;
       }
-      if (Array.isArray(data?.archive24hSources) && data.archive24hSources.length > 0) {
-        pu.archive24hSources = data.archive24hSources;
+
+      // Fallback to /api/election/polling-units when /api/election/sources is not yet deployed
+      const params = new URLSearchParams();
+      if (pu.state) params.set('state', pu.state);
+      if (pu.lga) params.set('lga', pu.lga);
+      const fallbackRes = await this._fetch(
+        `/api/election/polling-units?${params.toString()}`,
+        { cache: 'no-store' },
+      );
+      if (!fallbackRes.ok) return false;
+      const fallbackData = await fallbackRes.json();
+      const match = (fallbackData?.pollingUnits || []).find(
+        (u) => u.puCode === pu.puCode,
+      );
+      if (!match) return false;
+      let changed = false;
+      if (Array.isArray(match.liveSources) && match.liveSources.length > 0) {
+        pu.liveSources = match.liveSources;
+        changed = true;
       }
+      if (Array.isArray(match.archive24hSources) && match.archive24hSources.length > 0) {
+        pu.archive24hSources = match.archive24hSources;
+        changed = true;
+      }
+      return changed;
     } catch {
-      // Keep any starter/cached sources on transient network failure
+      return false;
     }
   }
 
