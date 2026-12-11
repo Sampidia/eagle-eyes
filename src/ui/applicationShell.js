@@ -1239,7 +1239,7 @@ export class StyleManager extends ShellFacade {
 
     if (active) {
       this.dockPanel?.('cctv-panel');
-      this.setPanelCollapsed?.('social-panel', false, { explicit: true });
+      this.setPanelCollapsed?.('social-panel', true, { explicit: true });
       this.setPanelCollapsed?.('cctv-panel', false, { explicit: true });
       this.setPanelCollapsed?.('sponsors-panel', false, { explicit: true });
       this._locationNavigation?.setElectionLocationMode?.(true, {

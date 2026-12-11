@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nigeria Election CCTV Projection Debug</title>
+  <link rel="stylesheet" href="/cesium/Widgets/widgets.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070c12;
+      --panel: #0d1621;
+      --border: rgba(0, 212, 255, 0.28);
+      --cyan: #6ceaff;
+      --text: #e6f2f8;
+      --muted: #8ea7b8;
+      --ok: #6effb0;
+      --err: #ff7c7c;
+      --warn: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      letter-spacing: 1px;
+      color: var(--cyan);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .toolbar label {
+      color: var(--muted);
+      font-size: 11.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], input[type="number"], select {
+      background: #060a0f;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    input[type="range"] {
+      width: 100px;
+      accent-color: var(--cyan);
+    }
+    button {
+      background: rgba(0, 212, 255, 0.14);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: rgba(0, 212, 255, 0.26); }
+    button.secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .check {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+    .badge.ok { background: rgba(110, 255, 176, 0.16); color: var(--ok); }
+    .badge.err { background: rgba(255, 124, 124, 0.16); color: var(--err); }
+    .badge.warn { background: rgba(255, 209, 102, 0.16); color: var(--warn); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .card-title {
+      font-size: 12px;
+      color: var(--cyan);
+      margin: 0 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stage-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      overflow: hidden;
+      display: block;
+    }
+    .stats {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      word-break: break-word;
+    }
+    .log-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .log {
+      background: #05090e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 8px;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+    .warn { color: var(--warn); }
+  </style>
+</head>
+<body>
+  <h1>NIGERIA ELECTION CCTV PROJECTION DEBUG</h1>
+
+  <div class="toolbar">
+    <label>PU Preset:
+      <select id="pu-preset">
+        <option value="6.74565,4.87748">28/13/10/022 · Lagos/Ore Exp (Ondo)</option>
+        <option value="6.5244,3.3792">24/01/01/001 · Lagos Mainland (Lagos)</option>
+        <option value="9.0765,7.3986">37/01/01/001 · FCT Abuja (Abuja)</option>
+        <option value="12.0022,8.5920">19/01/01/001 · Kano Municipal (Kano)</option>
+      </select>
+    </label>
+    <label>Feed Type:
+      <select id="feed-mode">
+        <option value="youtube">YouTube Live / Thumb</option>
+        <option value="video">Direct Video / MP4</option>
+      </select>
+    </label>
+    <label>URL / YT ID:
+      <input id="feed-url" type="text" size="34" value="jfKfPfyJRdk" placeholder="YouTube URL/ID or MP4 URL" />
+    </label>
+    <button id="btn-start">Start Feed</button>
+    <button id="btn-focus" class="secondary">Focus Camera</button>
+    <button id="btn-stop" class="secondary">Stop</button>
+  </div>
+
+  <div class="toolbar">
+    <label>Range (m): <input id="sl-range" type="range" min="30" max="400" value="100" /><span id="val-range">100</span></label>
+    <label>Mount H (m): <input id="sl-mount" type="range" min="5" max="150" value="60" /><span id="val-mount">60</span></label>
+    <label>Pitch (°): <input id="sl-pitch" type="range" min="-60" max="20" value="-5" /><span id="val-pitch">-5</span></label>
+    <label>FOV (°): <input id="sl-fov" type="range" min="20" max="110" value="48" /><span id="val-fov">48</span></label>
+    <label>Heading (°): <input id="sl-heading" type="range" min="0" max="359" value="0" /><span id="val-heading">0</span></label>
+    <label>Ground (m): <input id="sl-ground" type="range" min="0" max="600" value="80" /><span id="val-ground">80</span></label>
+  </div>
+
+  <div class="checks">
+    <div class="check"><span>1. Frustum Geometry</span><span id="chk-geom" class="badge">WAIT</span></div>
+    <div class="check"><span>2. Ground Clearance</span><span id="chk-ground" class="badge">WAIT</span></div>
+    <div class="check"><span>3. Feed / Thumb</span><span id="chk-feed" class="badge">WAIT</span></div>
+    <div class="check"><span>4. CORS Canvas</span><span id="chk-cors" class="badge">WAIT</span></div>
+    <div class="check"><span>5. Frame Changes</span><span id="chk-sig" class="badge">WAIT</span></div>
+    <div class="check"><span>6. Cesium Plane</span><span id="chk-cesium" class="badge">WAIT</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-title"><span>3D Cesium Map Projection + Frustum</span><span id="cesium-stats"></span></div>
+      <div id="cesium-box" class="stage-box"></div>
+      <div id="geom-stats" class="stats">Waiting for geometry...</div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>2D Offscreen Buffer &amp; Source Feed</span><span id="feed-stats"></span></div>
+      <canvas id="canvas-preview" class="stage-box" width="640" height="360"></canvas>
+      <video id="video-source" class="stage-box" style="margin-top:8px;display:none;" controls muted playsinline crossorigin="anonymous"></video>
+      <iframe id="yt-preview" class="stage-box" style="margin-top:8px;display:none;" allow="autoplay; encrypted-media"></iframe>
+      <div id="sig-stats" class="stats">No frames sampled yet</div>
+    </div>
+  </div>
+
+  <div class="log-card">
+    <div class="card-title">
+      <span>Debug Event Log</span>
+      <span>
+        <button id="btn-copy-log" class="secondary">Copy Log</button>
+        <button id="btn-clear-log" class="secondary">Clear</button>
+      </span>
+    </div>
+    <div id="log" class="log"></div>
+  </div>
+
+  <script src="/cesium/Cesium.js"></script>
+  <script src="/nigeria-projection-debug.js"></script>
+</body>
+</html>
+

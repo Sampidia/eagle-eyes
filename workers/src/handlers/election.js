@@ -65,13 +65,19 @@ export async function handleElection(request, env) {
   if (path.startsWith('/api/election/thumb/') && request.method === 'GET') {
     const videoId = decodeURIComponent(path.slice('/api/election/thumb/'.length)).replace(/[^a-zA-Z0-9_-]/g, '');
     if (!videoId) return jsonResponse({ error: 'Invalid video ID' }, 400);
-    const upstream = await fetch(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
-    if (!upstream.ok) return new Response('Thumbnail unavailable', { status: 502 });
+    let upstream = await fetch(`https://i.ytimg.com/vi/${videoId}/hqdefault_live.jpg`, {
+      cf: { cacheTtl: 5 },
+    }).catch(() => null);
+    let isLiveThumb = Boolean(upstream?.ok);
+    if (!isLiveThumb) {
+      upstream = await fetch(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
+    }
+    if (!upstream?.ok) return new Response('Thumbnail unavailable', { status: 502 });
     return new Response(upstream.body, {
       status: 200,
       headers: {
         'Content-Type': upstream.headers.get('Content-Type') || 'image/jpeg',
-        'Cache-Control': 'public, max-age=300',
+        'Cache-Control': isLiveThumb ? 'no-store' : 'public, max-age=300',
         'Access-Control-Allow-Origin': '*',
       },
     });

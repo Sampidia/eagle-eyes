@@ -60,17 +60,26 @@ export function createNavigation({
     const { camera } = record;
     const isPollingUnit = camera.sourceKind === 'polling-unit';
     const range = isPollingUnit
-      ? Math.max(320, camera.rangeM * 1.65)
+      ? Math.max(360, camera.rangeM * 2.2)
       : Math.max(280, camera.rangeM * 1.18);
+    const targetCenter =
+      isPollingUnit && record.frustumPositions?.capCenter && record.position
+        ? Cesium.Cartesian3.midpoint(
+            record.position,
+            record.frustumPositions.capCenter,
+            new Cesium.Cartesian3(),
+          )
+        : record.position;
+    const sphereRadius = isPollingUnit
+      ? Math.max(70, camera.rangeM * 0.75)
+      : Math.max(40, camera.rangeM * 0.36);
+    const pitchDeg = isPollingUnit ? -15 : -22;
     viewer.camera.flyToBoundingSphere(
-      new Cesium.BoundingSphere(
-        record.position,
-        Math.max(40, camera.rangeM * 0.36),
-      ),
+      new Cesium.BoundingSphere(targetCenter, sphereRadius),
       {
         offset: new Cesium.HeadingPitchRange(
           parts.model.toRad(camera.headingDeg),
-          parts.model.toRad(-22),
+          parts.model.toRad(pitchDeg),
           range,
         ),
         duration: Math.max(0.2, duration || 0),

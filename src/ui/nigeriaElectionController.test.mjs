@@ -55,3 +55,64 @@ test('pollingUnitToCamera maps Ore starter PU with registered voters and sources
   assert.equal(cam.archives.has24h, true);
 });
 
+test('setNigeriaElectionMode(true) collapses social-panel by default', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('./applicationShell.js', import.meta.url), 'utf8');
+  const match = source.match(/async setNigeriaElectionMode\(enabled\)\s*\{[\s\S]*?\n  \}/);
+  assert.ok(match, 'setNigeriaElectionMode method exists');
+  assert.match(
+    match[0],
+    /setPanelCollapsed\?\.\(\s*'social-panel'\s*,\s*true\s*,/,
+    'social-panel should be collapsed by default in Nigeria election monitoring mode',
+  );
+  assert.match(
+    match[0],
+    /setPanelCollapsed\?\.\(\s*'cctv-panel'\s*,\s*false\s*,/,
+    'cctv-panel should remain expanded by default in Nigeria election monitoring mode',
+  );
+});
+
+test('NigeriaElectionController syncs 24h archive video to CCTV map projection', async () => {
+  const { NigeriaElectionController } = await import('./nigeriaElectionController.js');
+  const syncCalls = [];
+  const listeners = new Map();
+  const elements = {
+    'cctv-youtube-frame': { hidden: true, src: '', removeAttribute() { this.src = ''; } },
+    'cctv-frame': { hidden: false },
+    'cctv-video': { hidden: true },
+    'cctv-archive-video': {
+      hidden: true,
+      src: '',
+      readyState: 3,
+      play: async () => {},
+      pause() {},
+      addEventListener(evt, fn) { listeners.set(evt, fn); },
+      removeEventListener(evt) { listeners.delete(evt); },
+    },
+    'cctv-source-badge': { textContent: '' },
+  };
+  const ctrl = new NigeriaElectionController({
+    documentRef: {
+      getElementById: (id) => elements[id] || null,
+    },
+    cctvLayer: {
+      syncArchiveVideo(cameraId, mode, video, url) {
+        syncCalls.push({ cameraId, mode, video, url });
+      },
+    },
+  });
+  ctrl._mode = '24h';
+  ctrl._selectedPuCode = '28/13/10/022';
+  ctrl._pollingUnits = [
+    {
+      ...STARTER_POLLING_UNITS[0],
+      archive24hSources: [{ sourceNumber: 1, url: 'https://example.com/24h.mp4', platform: 'video' }],
+    },
+  ];
+  ctrl._applySelectedSource(0);
+  const archiveSync = syncCalls.find((c) => c.mode === '24h');
+  assert.equal(archiveSync?.cameraId, 'PU-28/13/10/022');
+  assert.equal(archiveSync?.url, 'https://example.com/24h.mp4');
+});
+
+

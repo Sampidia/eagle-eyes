@@ -532,12 +532,45 @@ export class NigeriaElectionController {
     this._applySelectedSource(0);
   }
 
+  _clearArchiveProjectionSync() {
+    if (typeof this._archiveSyncCleanup === 'function') {
+      this._archiveSyncCleanup();
+      this._archiveSyncCleanup = null;
+    }
+    if (this._selectedPuCode) {
+      this._cctvLayer?.syncArchiveVideo?.(
+        `PU-${this._selectedPuCode}`,
+        'live',
+        null,
+        null,
+      );
+    }
+  }
+
+  _bindArchiveProjectionSync(puCode, mode, archiveVid, url) {
+    this._clearArchiveProjectionSync();
+    if (!archiveVid || !url || !this._cctvLayer?.syncArchiveVideo) return;
+    const cameraId = `PU-${puCode}`;
+    const syncNow = () => {
+      if (this._selectedPuCode !== puCode) return;
+      this._cctvLayer?.syncArchiveVideo?.(cameraId, mode, archiveVid, url);
+    };
+    archiveVid.addEventListener('loadeddata', syncNow);
+    archiveVid.addEventListener('canplay', syncNow);
+    this._archiveSyncCleanup = () => {
+      archiveVid.removeEventListener('loadeddata', syncNow);
+      archiveVid.removeEventListener('canplay', syncNow);
+    };
+    if (archiveVid.readyState >= 2) syncNow();
+  }
+
   _applySelectedSource(index) {
     const pu = this._pollingUnits.find((u) => u.puCode === this._selectedPuCode);
     if (!pu) return;
     const list = this._mode === '24h' ? pu.archive24hSources || [] : pu.liveSources || [];
     const src = list[index];
     if (!src?.url) {
+      this._clearArchiveProjectionSync();
       this._hideYouTubeEmbed();
       return;
     }
@@ -548,9 +581,13 @@ export class NigeriaElectionController {
     const archiveVid = this._el('cctv-archive-video');
 
     if (ytId && ytFrame) {
+      this._clearArchiveProjectionSync();
       if (img) img.hidden = true;
       if (canvas) canvas.hidden = true;
-      if (archiveVid) archiveVid.hidden = true;
+      if (archiveVid) {
+        archiveVid.pause?.();
+        archiveVid.hidden = true;
+      }
       const targetSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&mute=1&rel=0`;
       if (ytFrame.src !== targetSrc) ytFrame.src = targetSrc;
       ytFrame.hidden = false;
@@ -558,11 +595,19 @@ export class NigeriaElectionController {
       return;
     }
     this._hideYouTubeEmbed();
-    if (this._mode === '24h' && archiveVid) {
+    if (archiveVid) {
       archiveVid.src = src.url;
       archiveVid.hidden = false;
+      archiveVid.play?.().catch?.(() => {});
       if (img) img.hidden = true;
-      this._setSourceBadge(`SOURCE · 24H ARCHIVE (Source ${src.sourceNumber || index + 1})`);
+      if (canvas) canvas.hidden = true;
+      const syncMode = this._mode === '24h' ? '24h' : 'live-video';
+      this._bindArchiveProjectionSync(pu.puCode, syncMode, archiveVid, src.url);
+      this._setSourceBadge(
+        this._mode === '24h'
+          ? `SOURCE · 24H ARCHIVE (Source ${src.sourceNumber || index + 1})`
+          : `SOURCE · LIVE VIDEO (Source ${src.sourceNumber || index + 1})`,
+      );
     }
   }
 

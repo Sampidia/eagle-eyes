@@ -614,6 +614,7 @@ export function createGeometry({ state: layerState, services, parts, source }) {
 
   function runActivationObstructionProbe(record) {
     record.probeClampRangeM = null;
+    if (record?.camera?.sourceKind === 'polling-unit') return;
     const scene = layerState._viewer?.scene;
     if (!scene || typeof scene.pickFromRay !== 'function') return;
     const camera = record.camera;
