@@ -234,7 +234,10 @@ export function layoutRightPanelRail({
     laneLeft: stackRect.left,
     laneRight: stackRect.right,
     obstacles: obstacleRects,
-    baseTop: alignedTop,
+    baseTop:
+      nigeriaElectionMode && hasExpandedPanel
+        ? viewportHeight * 0.04
+        : alignedTop,
     baseBottom: viewportHeight * 0.96,
     gap: safeGap,
     align: 'start',

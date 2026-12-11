@@ -79,6 +79,8 @@ export async function handleElection(request, env) {
         'Content-Type': upstream.headers.get('Content-Type') || 'image/jpeg',
         'Cache-Control': isLiveThumb ? 'no-store' : 'public, max-age=300',
         'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'X-Thumb-Mode',
+        'X-Thumb-Mode': isLiveThumb ? 'live' : 'static',
       },
     });
   }

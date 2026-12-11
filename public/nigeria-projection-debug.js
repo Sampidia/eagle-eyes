@@ -391,38 +391,70 @@
       }
       ytPreview.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&mute=1&rel=0`;
       ytPreview.style.display = 'block';
-      const pollThumb = () => {
+      const pollThumb = async () => {
         pollCount += 1;
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
         const url = `/api/election/thumb/${encodeURIComponent(ytId)}?projTs=${Date.now()}`;
-        img.onload = () => {
-          setBadge('feed', 'ok', `${img.naturalWidth}x${img.naturalHeight}`);
-          ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
-          ctx.drawImage(img, 0, 0, canvasEl.width, canvasEl.height);
-          try {
-            const sig = frameSignature();
-            setBadge('cors', 'ok', 'CLEAN');
-            if (lastSig !== null && sig !== lastSig) sigChanges += 1;
-            if (lastSig === null) sigChanges = 1;
-            lastSig = sig;
-            setBadge(
-              'sig',
-              sigChanges > 1 ? 'ok' : 'warn',
-              `${sigChanges} changes / ${pollCount} polls`,
-            );
-            sigStats.textContent = `sig=0x${sig.toString(16)} | changes=${sigChanges} | polls=${pollCount}`;
-          } catch (e) {
-            setBadge('cors', 'err', 'TAINTED');
-            log(`Canvas tainted: ${e.message}`, 'err');
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) {
+            setBadge('feed', 'err', `HTTP ${res.status}`);
+            log(`Thumbnail fetch failed (${res.status}): ${url}`, 'err');
+            return;
           }
-          swapToCesium();
-        };
-        img.onerror = () => {
-          setBadge('feed', 'err', 'HTTP ERR');
-          log(`Thumbnail load failed: ${url}`, 'err');
-        };
-        img.src = url;
+          const thumbMode = res.headers.get('X-Thumb-Mode') || 'static';
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(objUrl);
+            setBadge(
+              'feed',
+              thumbMode === 'live' ? 'ok' : 'warn',
+              `${img.naturalWidth}x${img.naturalHeight} (${thumbMode.toUpperCase()})`,
+            );
+            ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            ctx.drawImage(img, 0, 0, canvasEl.width, canvasEl.height);
+            try {
+              const sig = frameSignature();
+              setBadge('cors', 'ok', 'CLEAN');
+              if (lastSig !== null && sig !== lastSig) sigChanges += 1;
+              if (lastSig === null) sigChanges = 1;
+              lastSig = sig;
+              const isStaticVod = thumbMode !== 'live' && pollCount > 1 && sigChanges <= 1;
+              setBadge(
+                'sig',
+                sigChanges > 1 ? 'ok' : 'warn',
+                isStaticVod
+                  ? `STATIC VOD THUMB (${pollCount} polls)`
+                  : `${sigChanges} changes / ${pollCount} polls`,
+              );
+              sigStats.textContent =
+                `mode=${thumbMode} | sig=0x${sig.toString(16)} | changes=${sigChanges} | polls=${pollCount}` +
+                (isStaticVod
+                  ? ' — YouTube VOD/Shorts only serve a static poster frame; use Direct Video/MP4 for live frames.'
+                  : '');
+              if (pollCount === 1 && thumbMode !== 'live') {
+                log(
+                  `YouTube ${ytId} returned static poster (${thumbMode}); Shorts/VOD frames cannot be captured from cross-origin iframe.`,
+                  'warn',
+                );
+              }
+            } catch (e) {
+              setBadge('cors', 'err', 'TAINTED');
+              log(`Canvas tainted: ${e.message}`, 'err');
+            }
+            swapToCesium();
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(objUrl);
+            setBadge('feed', 'err', 'DECODE ERR');
+            log(`Thumbnail decode failed: ${url}`, 'err');
+          };
+          img.src = objUrl;
+        } catch (e) {
+          setBadge('feed', 'err', 'NET ERR');
+          log(`Thumbnail fetch error: ${e.message}`, 'err');
+        }
       };
       pollThumb();
       thumbTimer = setInterval(pollThumb, 5000);

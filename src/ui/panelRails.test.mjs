@@ -803,3 +803,30 @@ test('right layout keeps collapsed panels visible in nigeria-election-mode', () 
   assert.equal(f.stack.classList.contains('layout-exclusive'), false);
   assert.equal(f.first.getAttribute('aria-hidden'), undefined);
 });
+
+test('right rail uses full vertical corridor below top HUD when expanded in nigeria-election-mode', () => {
+  const f = fixture('right', { viewportHeight: 1000 });
+  f.stack.ownerDocument.body = element('body');
+  f.stack.ownerDocument.body.classList.add('nigeria-election-mode');
+  const topDatumHud = element('div', {
+    rect: { left: 700, right: 980, top: 80, bottom: 130 },
+  });
+  const bottomGsdHud = element('div', {
+    rect: { left: 700, right: 980, top: 880, bottom: 960 },
+  });
+  f.expand(f.second, 600);
+  f.run({ obstacles: [topDatumHud, bottomGsdHud] });
+
+  const safeTop = parseFloat(f.stack.dataset.safeTop);
+  const safeBottom = parseFloat(f.stack.dataset.safeBottom);
+  assert.ok(safeTop < 180, `expected safeTop right below DATUM HUD, got ${safeTop}`);
+  assert.ok(safeBottom > 840, `expected safeBottom right above GSD HUD, got ${safeBottom}`);
+
+  // When all right panels are collapsed, keep the left-stack alignment
+  f.second.classList.add('collapsed');
+  f.run({ obstacles: [topDatumHud, bottomGsdHud] });
+  assert.ok(
+    parseFloat(f.stack.dataset.safeTop) > safeTop,
+    'collapsed right rail should return to left-stack alignment',
+  );
+});
