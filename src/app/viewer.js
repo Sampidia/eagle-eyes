@@ -106,6 +106,9 @@ export function installTrackpadPinchZoom(
 export function createApplicationViewer({ container, creditContainer }) {
   if (!container || !creditContainer)
     throw new TypeError('Viewer and credit containers are required');
+  const isCompactMobile =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(max-width: 720px)')?.matches === true;
   const viewer = new Cesium.Viewer(container, {
     timeline: false,
     animation: false,
@@ -119,8 +122,9 @@ export function createApplicationViewer({ container, creditContainer }) {
     selectionIndicator: false,
     infoBox: false,
     baseLayer: false,
+    showRenderLoopErrors: false,
     creditContainer,
-    msaaSamples: 4,
+    msaaSamples: isCompactMobile ? 1 : 4,
     contextOptions: { webgl: { preserveDrawingBuffer: true } },
   });
   try {

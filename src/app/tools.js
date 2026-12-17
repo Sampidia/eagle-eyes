@@ -6,6 +6,10 @@ import { initImageryBoxTool } from '../ui/imageryBoxTool.js';
 import { createRecentImageryPanel } from '../ui/recentImagery.js';
 import { initGevVoiceCommands } from '../voice/gevRealtime.js';
 import { installViews, isEmbeddedInline } from './embed.js';
+import {
+  canResumeViewerRender,
+  installRenderRecovery,
+} from './renderRecovery.js';
 import { installScopeMask, destroyScopeMask } from '../scopeMask.js';
 import {
   installRenderGovernor,
@@ -126,13 +130,19 @@ export function createApplicationTools({
   // nobody, and browser rAF throttling still lets throttled frames burn
   // GPU. Holder/data state is untouched, so return is seamless: restore
   // the loop, refresh the one DOM surface we gated, render a frame.
+  const removeRenderRecovery = installRenderRecovery(viewer, {
+    governorRequestRender,
+  });
+  defer(removeRenderRecovery);
+
   const syncVisibilitySuspension = () => {
     // A panel's host may report it hidden while it is on screen; the panel
     // keeps drawing itself (see keepPanelRendering in embed.js).
     const hidden = document.hidden && !isEmbeddedInline();
-    viewer.useDefaultRenderLoop = !hidden;
+    const canResume = !hidden && canResumeViewerRender(viewer, document);
+    viewer.useDefaultRenderLoop = canResume;
     cockpitCloudEffects?.setSuspended?.(hidden);
-    if (!hidden) {
+    if (canResume) {
       data.presentation.flushVisible();
       governorRequestRender('visibility-restore');
     }
