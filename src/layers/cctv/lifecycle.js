@@ -279,6 +279,16 @@ export function createLifecycle({
           layerState._cameraMoving = false;
           parts.rendering.refreshHorizonCulling();
           parts.cards.refreshAmbientCards();
+          const active = parts.selection.getActiveRecord();
+          if (active && !parts.ground.isGroundResolved(active)) {
+            parts.geometry.updateRecordGeometry(active);
+            if (!parts.ground.isGroundResolved(active)) {
+              layerState._tilesReadyReenqueued = false;
+            } else {
+              parts.rendering.refreshCoverageStyles();
+              parts.presentation.notifyListeners();
+            }
+          }
         };
         layerState._viewer.camera.moveEnd.addEventListener(
           layerState._horizonCullListener,
