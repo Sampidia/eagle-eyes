@@ -1238,10 +1238,13 @@ export class StyleManager extends ShellFacade {
     toggleHidden('cctv-pu-info', !active);
 
     if (active) {
+      const isMobile =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(max-width: 720px)')?.matches === true;
       this.dockPanel?.('cctv-panel');
       this.setPanelCollapsed?.('social-panel', true, { explicit: true });
       this.setPanelCollapsed?.('cctv-panel', false, { explicit: true });
-      this.setPanelCollapsed?.('sponsors-panel', false, { explicit: true });
+      this.setPanelCollapsed?.('sponsors-panel', isMobile, { explicit: true });
       this._locationNavigation?.setElectionLocationMode?.(true, {
         onSelectState: (stateName) =>
           this._electionController?.selectStateAndFirstPollingUnit?.(stateName),

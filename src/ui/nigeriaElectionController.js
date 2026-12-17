@@ -596,6 +596,8 @@ export class NigeriaElectionController {
     }
     this._hideYouTubeEmbed();
     if (archiveVid) {
+      archiveVid.muted = true;
+      archiveVid.playsInline = true;
       archiveVid.src = src.url;
       archiveVid.hidden = false;
       archiveVid.play?.().catch?.(() => {});
