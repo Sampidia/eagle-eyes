@@ -471,13 +471,64 @@ export function createGeometry({ state: layerState, services, parts, source }) {
     }
 
     const cachedFloor = cachedGroundFloor(point.lat, point.lon);
-    const ground = Number.isFinite(cachedFloor)
+    let ground = Number.isFinite(cachedFloor)
       ? cachedFloor
       : parts.ground.groundAltFor(record, 'google-3d');
+    let resolved = Number.isFinite(cachedFloor);
+
+    // Polling units in Nigeria may lack a Re:Earth DEM prior (or the proxy may
+    // be cold/unavailable), which causes reportValidatedMeshFloorCell to drop
+    // the mesh sample and leaves ground at 0 m — burying the bottom half of the
+    // plane below Google 3D Tiles. When the viewer is already close and tiles
+    // are loaded, sample the rendered 3D Tiles directly at the mount.
+    if (
+      !resolved &&
+      record.camera?.sourceKind === 'polling-unit' &&
+      sampleGround &&
+      parts.model.projectionTilesReady()
+    ) {
+      const scene = layerState._viewer?.scene;
+      const viewerCarto = layerState._viewer?.camera?.positionCartographic;
+      const viewerH = viewerCarto?.height;
+      const distKm =
+        viewerCarto &&
+        parts.model.haversineKm(
+          Cesium.Math.toDegrees(viewerCarto.latitude),
+          Cesium.Math.toDegrees(viewerCarto.longitude),
+          point.lat,
+          point.lon,
+        );
+      if (
+        scene &&
+        typeof scene.sampleHeight === 'function' &&
+        Number.isFinite(viewerH) &&
+        viewerH <= 25_000 &&
+        Number.isFinite(distKm) &&
+        distKm <= 15
+      ) {
+        const excludeObjects = [...(record.coverageEntities || [])];
+        if (record.billboard) excludeObjects.push(record.billboard);
+        if (record.projection?.planeEntity)
+          excludeObjects.push(record.projection.planeEntity);
+        try {
+          const sampled = scene.sampleHeight(
+            Cesium.Cartographic.fromDegrees(point.lon, point.lat, 0),
+            excludeObjects.filter(Boolean),
+          );
+          if (Number.isFinite(sampled)) {
+            ground = sampled;
+            resolved = true;
+          }
+        } catch {
+          // Ignore transient scene teardown errors
+        }
+      }
+    }
+
     applyFrustumGeometry(record, ground);
 
-    record.groundResolved['google-3d'] = Number.isFinite(cachedFloor);
-    if (Number.isFinite(cachedFloor)) {
+    record.groundResolved['google-3d'] = resolved;
+    if (resolved) {
       record.groundSamples['google-3d'] = ground;
     }
   }
