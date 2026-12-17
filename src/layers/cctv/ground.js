@@ -335,6 +335,14 @@ export function createGround({ state: layerState, services, parts, source }) {
       }
     });
     const provisional = real < SUPPORT_KEYS.length;
+    if (real > 0 && !Number.isFinite(record.groundPrior?.ellipsoid)) {
+      const centerGround = Number.isFinite(under.mc)
+        ? under.mc
+        : Object.values(under).find((v) => Number.isFinite(v));
+      if (Number.isFinite(centerGround)) {
+        record.groundPrior = { ellipsoid: centerGround, source: 'reearth' };
+      }
+    }
     record.footprintGround = {
       poseHash: hash,
       supports: under,

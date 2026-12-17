@@ -284,6 +284,23 @@ export function createLifecycle({
             parts.geometry.updateRecordGeometry(active);
             if (!parts.ground.isGroundResolved(active)) {
               layerState._tilesReadyReenqueued = false;
+              const targetId = active.camera.id;
+              void services.ground
+                .resolveGroundFloorCells([
+                  { lat: active.camera.lat, lon: active.camera.lon },
+                ])
+                .then(() => {
+                  const current = parts.selection.getActiveRecord();
+                  if (
+                    current &&
+                    current.camera.id === targetId &&
+                    !parts.ground.isGroundResolved(current)
+                  ) {
+                    parts.geometry.updateRecordGeometry(current);
+                    parts.rendering.refreshCoverageStyles();
+                    parts.presentation.notifyListeners();
+                  }
+                });
             } else {
               parts.rendering.refreshCoverageStyles();
               parts.presentation.notifyListeners();
