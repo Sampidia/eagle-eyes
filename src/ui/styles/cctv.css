@@ -735,10 +735,23 @@ body.nigeria-election-mode #left-panel-stack > #sponsors-panel.collapsed {
   min-width: 136px;
 }
 
+body.nigeria-election-mode #hud-mode,
+body.nigeria-election-mode .hud-summary-label {
+  display: none !important;
+}
+
 @media (min-width: 961px) {
   body.nigeria-election-mode #left-panel-stack,
   :root[data-ui-theme='cyber'] body.nigeria-election-mode #left-panel-stack {
-    bottom: calc(2vh + 6rem);
+    top: max(180px, calc(var(--cyber-hud-card-top, 100px) + 78px)) !important;
+    bottom: calc(2vh + 5.5rem);
+  }
+
+  body.nigeria-election-mode #left-panel-stack > #sponsors-panel:not(.collapsed),
+  :root[data-ui-theme='cyber'] body.nigeria-election-mode #left-panel-stack > #sponsors-panel:not(.collapsed) {
+    flex: 1 1 auto;
+    height: auto;
+    max-height: 100%;
   }
 }
 
