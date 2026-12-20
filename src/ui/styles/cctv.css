@@ -743,7 +743,7 @@ body.nigeria-election-mode .hud-summary-label {
 @media (min-width: 961px) {
   body.nigeria-election-mode #left-panel-stack,
   :root[data-ui-theme='cyber'] body.nigeria-election-mode #left-panel-stack {
-    top: max(204px, calc(var(--cyber-hud-card-top, 100px) + 104px)) !important;
+    top: max(220px, calc(var(--cyber-hud-card-top, 100px) + 120px)) !important;
     bottom: calc(2vh + 7.5rem);
   }
 
