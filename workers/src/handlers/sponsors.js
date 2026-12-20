@@ -268,6 +268,9 @@ export async function handleSponsors(request, env) {
     const callbackUrl = isValidHttpUrl(body?.callbackUrl)
       ? body.callbackUrl
       : `${origin}/?sponsor_gateway=paystack&sponsor_ref=${encodeURIComponent(reference)}`;
+    const cancelUrl = isValidHttpUrl(body?.cancelUrl)
+      ? body.cancelUrl
+      : `${origin}/?sponsor_gateway=paystack&sponsor_cancelled=1`;
 
     const psRes = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
@@ -279,7 +282,6 @@ export async function handleSponsors(request, env) {
         email,
         amount: Math.round(amount * 100),
         currency: 'NGN',
-        channels: ['card'],
         reference,
         callback_url: callbackUrl,
         metadata: {
@@ -287,6 +289,7 @@ export async function handleSponsors(request, env) {
           name,
           email,
           imageUrl: type === 'brand' ? imageUrl : '',
+          cancel_action: cancelUrl,
         },
       }),
     });
@@ -406,7 +409,9 @@ export async function handleSponsors(request, env) {
     const successUrl = isValidHttpUrl(body?.successUrl)
       ? body.successUrl
       : `${origin}/?sponsor_gateway=nowpayments&sponsor_ref=${encodeURIComponent(reference)}`;
-    const cancelUrl = isValidHttpUrl(body?.cancelUrl) ? body.cancelUrl : origin;
+    const cancelUrl = isValidHttpUrl(body?.cancelUrl)
+      ? body.cancelUrl
+      : `${origin}/?sponsor_gateway=nowpayments&sponsor_cancelled=1`;
 
     const npRes = await fetch('https://api.nowpayments.io/v1/invoice', {
       method: 'POST',

@@ -19,9 +19,23 @@ export function startApplicationChrome({
   const delayTimer = setTimeout(resolveDelay, 1000);
   const revealFirstRun = () => {
     if (disposed || signal.aborted || firstRun) return;
-    const params = new URLSearchParams(globalThis.window?.location?.search || '');
-    if (params.has('sponsor_gateway')) {
-      void styleManager.setNigeriaElectionMode?.(true);
+    const search = globalThis.window?.location?.search || '';
+    const params =
+      typeof URLSearchParams === 'function'
+        ? new URLSearchParams(search)
+        : null;
+    if (params?.has('sponsor_gateway')) {
+      void Promise.resolve()
+        .then(async () => {
+          await styleManager.setContextMode?.('off')?.catch?.(() => {});
+          if (typeof styleManager.setMapStack === 'function') {
+            await styleManager.setMapStack('photoreal').catch(() => {});
+          }
+          await styleManager.setNigeriaElectionMode?.(true);
+          await dataManager?.setEnabled?.('cctv', true, { origin: 'user' })?.catch?.(() => {});
+          styleManager._electionController?.focusActivePollingUnit?.();
+        })
+        .catch(() => {});
     } else {
       firstRun = initializeWelcome?.({ styleManager, dataManager });
     }

@@ -399,13 +399,15 @@ export class SponsorsController {
     this._setButtonsBusy(true);
     this._setStatus('Initializing Paystack checkout...');
     try {
-      const callbackUrl = this._win?.location?.origin
-        ? `${this._win.location.origin}/?sponsor_gateway=paystack`
+      const origin = this._win?.location?.origin || '';
+      const callbackUrl = origin ? `${origin}/?sponsor_gateway=paystack` : '';
+      const cancelUrl = origin
+        ? `${origin}/?sponsor_gateway=paystack&sponsor_cancelled=1`
         : '';
       const res = await this._fetch('/api/sponsors/paystack/init', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, callbackUrl }),
+        body: JSON.stringify({ ...payload, callbackUrl, cancelUrl }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok || !data?.authorizationUrl) {
@@ -436,13 +438,15 @@ export class SponsorsController {
     this._setButtonsBusy(true);
     this._setStatus('Creating NOWPayments crypto invoice...');
     try {
-      const successUrl = this._win?.location?.origin
-        ? `${this._win.location.origin}/?sponsor_gateway=nowpayments`
+      const origin = this._win?.location?.origin || '';
+      const successUrl = origin ? `${origin}/?sponsor_gateway=nowpayments` : '';
+      const cancelUrl = origin
+        ? `${origin}/?sponsor_gateway=nowpayments&sponsor_cancelled=1`
         : '';
       const res = await this._fetch('/api/sponsors/nowpayments/init', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, successUrl }),
+        body: JSON.stringify({ ...payload, successUrl, cancelUrl }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok || !data?.invoiceUrl) {
@@ -560,8 +564,20 @@ export class SponsorsController {
     if (!search) return;
     const params = new URLSearchParams(search);
     const gateway = params.get('sponsor_gateway');
+    const cancelled = params.get('sponsor_cancelled') === '1';
     const ref = params.get('sponsor_ref') || params.get('reference') || params.get('trxref');
     const npId = params.get('NP_id') || '';
+
+    if (cancelled) {
+      if (gateway === 'nowpayments') {
+        try {
+          this._win?.sessionStorage?.removeItem(PENDING_NP_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return;
+    }
 
     if (gateway === 'paystack' && ref) {
       this._pendingPayment = { gateway: 'paystack', reference: ref };
