@@ -5,7 +5,8 @@
  * whenever `WebGL2RenderingContext` is defined and throws immediately if it
  * returns `null`, without falling back to WebGL1 or relaxed context options.
  * On browsers with stricter GPU blocklists (notably Firefox), probing a
- * progressive fallback chain avoids stalling on the loading screen.
+ * progressive fallback chain on a fresh canvas per attempt avoids stalling
+ * when a stricter configuration is rejected.
  */
 
 function defaultCreateCanvas() {
@@ -20,15 +21,18 @@ function releaseProbeContext(gl) {
   }
 }
 
+export const WEBGL_UNAVAILABLE_GUIDANCE =
+  'WebGL initialization failed in this browser. Enable Hardware Acceleration / WebGL in browser settings (e.g. Firefox about:config -> webgl.disabled = false, or webgl.force-enabled = true) or check about:support -> Graphics.';
+
 /**
- * Probe WebGL capabilities on a throwaway canvas and return the best working
- * `{ msaaSamples, contextOptions }` for `new Cesium.Viewer(...)`, or `null` if
- * every WebGL context creation attempt is rejected by the browser.
+ * Probe WebGL capabilities on fresh throwaway canvases and return the best
+ * working `{ msaaSamples, contextOptions }` for `new Cesium.Viewer(...)`, or
+ * `{ errorReason }` if every WebGL context creation attempt is rejected.
  *
  * @param {object} [options]
  * @param {boolean} [options.isCompactMobile=false]
  * @param {() => HTMLCanvasElement|null} [options.createCanvas]
- * @returns {{ msaaSamples: number, contextOptions: object } | null}
+ * @returns {{ msaaSamples: number, contextOptions: object } | { unsupported: true, errorReason: string }}
  */
 export function resolveViewerWebGLConfig({
   isCompactMobile = false,
@@ -39,16 +43,6 @@ export function resolveViewerWebGLConfig({
     msaaSamples: preferredMsaa,
     contextOptions: { webgl: { preserveDrawingBuffer: true } },
   };
-
-  let canvas = null;
-  try {
-    canvas = createCanvas();
-  } catch {
-    return fallbackConfig;
-  }
-  if (!canvas || typeof canvas.getContext !== 'function') {
-    return fallbackConfig;
-  }
 
   const candidates = [
     {
@@ -75,6 +69,12 @@ export function resolveViewerWebGLConfig({
       },
     },
     {
+      contextType: 'webgl2',
+      msaaSamples: 1,
+      requestWebgl1: false,
+      webgl: {},
+    },
+    {
       contextType: 'webgl',
       msaaSamples: 1,
       requestWebgl1: true,
@@ -97,15 +97,52 @@ export function resolveViewerWebGLConfig({
         preserveDrawingBuffer: false,
       },
     },
+    {
+      contextType: 'webgl',
+      msaaSamples: 1,
+      requestWebgl1: true,
+      webgl: {},
+    },
   ];
 
+  let anyValidCanvas = false;
+  let lastErrorReason = '';
+
   for (const candidate of candidates) {
+    let canvas = null;
+    try {
+      canvas = createCanvas();
+    } catch {
+      return fallbackConfig;
+    }
+    if (!canvas || typeof canvas.getContext !== 'function') {
+      return fallbackConfig;
+    }
+    anyValidCanvas = true;
+
+    const onCreationError = (event) => {
+      if (event?.statusMessage) {
+        lastErrorReason = String(event.statusMessage).trim();
+      }
+    };
+    canvas.addEventListener?.('webglcontextcreationerror', onCreationError, false);
+
     let gl = null;
     try {
-      gl = canvas.getContext(candidate.contextType, candidate.webgl);
+      gl =
+        Object.keys(candidate.webgl).length > 0
+          ? canvas.getContext(candidate.contextType, candidate.webgl)
+          : canvas.getContext(candidate.contextType);
     } catch {
       gl = null;
+    } finally {
+      canvas.removeEventListener?.(
+        'webglcontextcreationerror',
+        onCreationError,
+        false,
+      );
     }
+
     if (gl) {
       releaseProbeContext(gl);
       return {
@@ -118,9 +155,12 @@ export function resolveViewerWebGLConfig({
     }
   }
 
-  return null;
+  if (!anyValidCanvas) {
+    return fallbackConfig;
+  }
+
+  return {
+    unsupported: true,
+    errorReason: lastErrorReason,
+  };
 }
-
-export const WEBGL_UNAVAILABLE_GUIDANCE =
-  'WebGL initialization failed in this browser. Enable Hardware Acceleration / WebGL in browser settings (e.g. Firefox about:config -> webgl.disabled = false) or check about:support -> Graphics.';
-

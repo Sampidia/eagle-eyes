@@ -114,8 +114,11 @@ export function createApplicationViewer({ container, creditContainer }) {
     typeof window !== 'undefined' &&
     window.matchMedia?.('(max-width: 720px)')?.matches === true;
   const webglConfig = resolveViewerWebGLConfig({ isCompactMobile });
-  if (!webglConfig) {
-    throw new Error(WEBGL_UNAVAILABLE_GUIDANCE);
+  if (!webglConfig || webglConfig.unsupported) {
+    const detail = webglConfig?.errorReason
+      ? ` (${webglConfig.errorReason})`
+      : '';
+    throw new Error(`${WEBGL_UNAVAILABLE_GUIDANCE}${detail}`);
   }
   const viewer = new Cesium.Viewer(container, {
     timeline: false,
