@@ -1,5 +1,9 @@
 import * as Cesium from 'cesium';
 import { applyModelAtmosphereWorkaround } from './atmosphereCompat.js';
+import {
+  resolveViewerWebGLConfig,
+  WEBGL_UNAVAILABLE_GUIDANCE,
+} from './webglCompat.js';
 
 const PINCH_ZOOM_MULTIPLIER = 8;
 const MAX_PINCH_PIXEL_DELTA = 120;
@@ -109,6 +113,10 @@ export function createApplicationViewer({ container, creditContainer }) {
   const isCompactMobile =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(max-width: 720px)')?.matches === true;
+  const webglConfig = resolveViewerWebGLConfig({ isCompactMobile });
+  if (!webglConfig) {
+    throw new Error(WEBGL_UNAVAILABLE_GUIDANCE);
+  }
   const viewer = new Cesium.Viewer(container, {
     timeline: false,
     animation: false,
@@ -124,8 +132,8 @@ export function createApplicationViewer({ container, creditContainer }) {
     baseLayer: false,
     showRenderLoopErrors: false,
     creditContainer,
-    msaaSamples: isCompactMobile ? 1 : 4,
-    contextOptions: { webgl: { preserveDrawingBuffer: true } },
+    msaaSamples: webglConfig.msaaSamples,
+    contextOptions: webglConfig.contextOptions,
   });
   try {
     viewer.targetFrameRate = 60;
